@@ -26,8 +26,8 @@ jobs:
           submodules: recursive
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
         with:
-          # the Nix the workstations run (2.34): tests that pin Nix behaviours, e.g. tuteur's, differ on 2.35
-          install_url: https://releases.nixos.org/nix/nix-2.34.6/install
+          # Nix, pinned, so a new version reaches CI on purpose
+          install_url: https://releases.nixos.org/nix/nix-2.35.6/install
       # the tool tests, a workspace built from seed/, the hygiene scan, and pattern.nix's contract
       - run: nix flake check --print-build-logs
 
@@ -42,8 +42,8 @@ jobs:
           submodules: recursive
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
         with:
-          # the Nix the workstations run (2.34): tests that pin Nix behaviours, e.g. tuteur's, differ on 2.35
-          install_url: https://releases.nixos.org/nix/nix-2.34.6/install
+          # Nix, pinned, so a new version reaches CI on purpose
+          install_url: https://releases.nixos.org/nix/nix-2.35.6/install
       # links, status and Sources in the kit's own docs
       - run: nix run .#check-kb
 
@@ -59,7 +59,7 @@ jobs:
           submodules: recursive
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
         with:
-          # the Nix the workstations run (2.34): tests that pin Nix behaviours, e.g. tuteur's, differ on 2.35
-          install_url: https://releases.nixos.org/nix/nix-2.34.6/install
+          # Nix, pinned, so a new version reaches CI on purpose
+          install_url: https://releases.nixos.org/nix/nix-2.35.6/install
       # flake.lock committed, each pattern at a release tag, the flake evaluates
       - run: nix run .#tuteur -- ci check
