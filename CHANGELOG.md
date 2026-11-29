@@ -1,5 +1,20 @@
 # Changelog
 
+## v3.1.1 - 2026-11-28
+
+### Fixed
+
+- **`tuteur ci check` passes in an empty Nix store**, as on a fresh CI runner. `pattern.nix` read the consumer's
+  `notebook-kit.yaml` through `"${consumer}/…"`, which copies a path consumer (the kit's own check of the seed,
+  `kit ./seed/common`) to the store first; `nix flake check --no-build` is read-only, so the read failed with
+  `path '…-common' is not valid`. It reads `consumer + "/notebook-kit.yaml"` now (or the consumer's `outPath`). A
+  workspace's own evaluation is unchanged.
+- The adoption guide adds notebook-kit v3.1.1.
+
+### Upgrading
+
+Nothing to change: take the release with `nix run .#tuteur upgrade` (or the weekly upgrade).
+
 ## v3.1.0 - 2026-11-27
 
 ### Changed

@@ -124,7 +124,10 @@ in
 
   packages.obsidian-plugins = obsidianPlugins;
 
-  checks = lib.optionalAttrs (builtins.pathExists "${consumer}/notebook-kit.yaml") {
+  # consumer is the workspace's self, or a path (the kit's own flake checks the seed as kit ./seed/common). Read it as
+  # it is: "${consumer}" would copy a path to the store first, and `nix flake check --no-build` (tuteur ci check, in a
+  # CI runner's empty store) is read-only, so that read fails with "path … is not valid"
+  checks = lib.optionalAttrs (builtins.pathExists ((consumer.outPath or consumer) + "/notebook-kit.yaml")) {
     tasks = pkgs.runCommand "notebook-kit-tasks" {
       nativeBuildInputs = [ python ];
       PYTHONDONTWRITEBYTECODE = "1";
