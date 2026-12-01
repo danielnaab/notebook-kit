@@ -17,6 +17,7 @@ and local conventions come first; this kit is the default beneath them.
 - **Tools, run through `just`** ([tools/kit.just](tools/kit.just)): `just` lists them. `just check` runs every
   check (pins, links, status and Sources, task records, indexes, Obsidian settings) and the workspace's
   `check-local`. `just index` regenerates folder indexes, `just move OLD NEW` moves a note and its links,
+  `just fix-links FILE...` rewrites wikilinks typed in Obsidian as Markdown links,
   `just upgrade` and `just migrate` take a new release.
 - **Settings:** the tools read `knowledge-base.yaml` and `notebook-kit.yaml` at the workspace's top.
 

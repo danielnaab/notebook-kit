@@ -2,6 +2,9 @@
 
 The tasks folder is `notebook/tasks` unless knowledge-base.yaml sets `rules.checks.tasks.path`. Its index.md is
 generated (`just index`); this check fails when it is missing or stale.
+
+Exit 0 clean (or skipped), 1 errors, 2 a malformed notebook-kit.yaml (on stderr). --findings prints only the errors,
+one per line and sorted (`notebook/tasks/2026-11/x.md: invalid status`), with no summary and nothing when skipped.
 """
 from __future__ import annotations
 
@@ -227,6 +230,7 @@ def validate(root: Path) -> list[str]:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="Workspace root (default: cwd)")
+    parser.add_argument("--findings", action="store_true", help="print only the errors, one per line")
     args = parser.parse_args()
     try:
         settings = kit_settings.load(args.root)
@@ -234,12 +238,15 @@ def main():
         print(f"check-tasks: {error}", file=sys.stderr)
         return 2
     if settings.get("tasks") is False:
-        print(f"Task validation: skipped (tasks: false in {kit_settings.SETTINGS_FILE}).")
+        if not args.findings:
+            print(f"Task validation: skipped (tasks: false in {kit_settings.SETTINGS_FILE}).")
         return 0
     errors = validate(args.root)
-    for message in errors:
-        print(message)
-    print(f"Task validation: {len(errors)} errors.")
+    # --findings: sorted, since the walk's order is the file system's
+    for message in sorted(errors) if args.findings else errors:
+        print(" ".join(message.splitlines()))
+    if not args.findings:
+        print(f"Task validation: {len(errors)} errors.")
     return bool(errors)
 
 

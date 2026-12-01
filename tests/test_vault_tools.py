@@ -17,6 +17,8 @@ sys.path.insert(0, str(KIT / "tools"))
 import vault  # noqa: E402
 
 KB_YAML = 'rules:\n  checks:\n    okf:\n      bundle: notebook\n      version: "0.2"\n'
+# with the seed's link scope, so check-kb checks the vault's links
+KB_YAML_LINKS = KB_YAML + "    links:\n      include: [notebook/**]\n"
 
 
 @unittest.skipUnless(os.environ.get("KBI_SRC"), "KBI_SRC not set")
@@ -333,3 +335,200 @@ class NamesTest(VaultTestCase):
         with self.assertRaises(SystemExit):
             move.move_many(self.root, [("notebook/wiki/plans/Q3.md", "notebook/wiki/x.md"),
                                        ("notebook/wiki/Kept Name.md", "notebook/wiki/X.md")])
+
+
+class CheckKbFindingsTest(VaultTestCase):
+    """check-kb --findings: the failing findings, one per line, sorted; no summaries or notices."""
+
+    def setUp(self):
+        super().setUp()
+        (self.root / "knowledge-base.yaml").write_text(KB_YAML_LINKS)
+
+    def check_kb(self, *args):
+        return self.tool("check-kb.py", *args)
+
+    def test_clean_vault_prints_nothing(self):
+        self.write("notebook/wiki/a.md", "---\ntype: Topic\n---\nSee [b](b.md), not written yet.\n")
+        self.tool("index.py")
+        proc = self.check_kb("--findings")
+        self.assertEqual((0, ""), (proc.returncode, proc.stdout), proc.stderr)
+        self.assertIn("link_validator: {", self.check_kb().stdout, "the default output keeps its summaries")
+
+    def test_findings_are_the_violation_lines(self):
+        self.write("notebook/wiki/a.md", "---\ntype: Topic\n---\nSee [[@Pat Lee]] and [[Plan]] and [x](../../x.md).\n")
+        self.write("notebook/wiki/Plann.md", "---\ntype: Topic\n---\nA [likely typo](Plan.md).\n")
+        self.tool("index.py")
+        proc = self.check_kb("--findings")
+        self.assertEqual(1, proc.returncode, proc.stderr)
+        lines = proc.stdout.splitlines()
+        self.assertIn("link_validator: wikilink: notebook/wiki/a.md: [[@Pat Lee]]", lines)
+        self.assertIn("link_validator: wikilink: notebook/wiki/a.md: [[Plan]]", lines)
+        self.assertEqual(sorted(lines), lines)
+        self.assertFalse(any(line.startswith(" ") or "{" in line or "notice" in line or str(self.root) in line
+                             for line in lines), lines)
+        default = self.check_kb().stdout.splitlines()
+        self.assertTrue(any("likely-typo" in line for line in default), "the default output lists notices")
+        self.assertEqual(sorted(lines), sorted(line[2:] for line in default
+                                               if line.startswith("  ") and "notice:" not in line))
+        self.assertEqual(proc.stdout, self.check_kb("--findings").stdout, "the same files, the same lines")
+
+    def test_configuration_error_is_exit_2_on_stderr(self):
+        (self.root / "knowledge-base.yaml").write_text("rules:\n  checks:\n    okf: 3\n")
+        proc = self.check_kb("--findings")
+        self.assertEqual((2, ""), (proc.returncode, proc.stdout))
+        self.assertIn("check-kb:", proc.stderr)
+
+
+class FixLinksTest(unittest.TestCase):
+    """fix-links.py: wikilinks become relative Markdown links. It runs on the standard library alone (python -S)."""
+
+    DAILY = "notebook/records/daily/2026-11/2026-11-05.md"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        (self.root / "knowledge-base.yaml").write_text(KB_YAML)
+        self.write("notebook/.okfignore", "templates/\n")
+        self.write("notebook/wiki/people/Pat Lee.md", "---\ntype: Person\naliases: ['@Pat Lee']\n---\n")
+        self.write("notebook/wiki/Plan (v2).md", "---\ntype: Topic\n---\n## Next steps\n")
+        self.write("notebook/wiki/Retro.md", "---\ntype: Topic\n---\n")
+        self.write("notebook/records/Retro.md", "---\ntype: Topic\n---\n")
+        self.write("notebook/templates/Template.md", "# {{title}}\n")
+
+    def write(self, rel, text):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode())
+        return path
+
+    def read(self, rel):
+        return (self.root / rel).read_bytes().decode()
+
+    def fix(self, *args, stdlib=True):
+        # -I -S: no site-packages, so no PyYAML, as on a machine with only the system python3
+        flags = ["-I", "-S"] if stdlib else []
+        return subprocess.run([sys.executable, *flags, str(KIT / "tools/fix-links.py"), "--root", str(self.root),
+                               *args], capture_output=True, text=True, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+
+    def note(self, body, rel=DAILY):
+        self.write(rel, "---\ntype: Daily Note\n---\n" + body)
+        proc = self.fix(rel)
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        return self.read(rel).split("---\n", 2)[2], proc.stdout
+
+    def test_each_wikilink_form(self):
+        body, out = self.note("[[Plan (v2)]] [[Plan (v2)|the plan]] [[Plan (v2)#Next steps]] "
+                              "[[Plan (v2)#Next steps|next]] | [[Plan (v2)\\|cell]] |\n")
+        href = "../../../wiki/Plan%20%28v2%29.md"
+        self.assertEqual(f"[Plan (v2)]({href}) [the plan]({href}) [Plan (v2)]({href}#Next%20steps) "
+                         f"[next]({href}#Next%20steps) | [cell]({href}) |\n", body)
+        self.assertIn(f"{self.DAILY}: [[Plan (v2)]] -> [Plan (v2)]({href})", out.splitlines())
+
+    def test_code_comments_frontmatter_and_embeds_are_left_alone(self):
+        text = ("---\ntype: Daily Note\nup: \"[[Retro]]\"\n---\n`[[Plan (v2)]]` ![[Plan (v2)]] <!-- [[Plan (v2)]] -->\n"
+                "```\n[[Plan (v2)]]\n```\n~~~md\n[[Plan (v2)]]\n~~~\n")
+        self.write(self.DAILY, text)
+        proc = self.fix(self.DAILY)
+        self.assertEqual(text, self.read(self.DAILY))
+        self.assertIn(f"{self.DAILY}: ![[Plan (v2)]] left: embed", proc.stdout)
+        self.assertIn(f"{self.DAILY}: [[Retro]] left: in frontmatter", proc.stdout)
+        self.assertEqual(2, len(proc.stdout.splitlines()), proc.stdout)
+
+    def test_resolution(self):
+        body, out = self.note("[[plan (V2)]] [[Retro]] [[New Topic]] [[Template]] [[wiki/Retro]]\n")
+        self.assertEqual("[plan (V2)](../../../wiki/Plan%20%28v2%29.md) [[Retro]] "
+                         "[New Topic](../../../wiki/New%20Topic.md) [Template](../../../wiki/Template.md) "
+                         "[Retro](../../../wiki/Retro.md)\n", body, "case-insensitive; ambiguous; unwritten; "
+                         "an ignored folder is not a note; a path")
+        self.assertIn(f"{self.DAILY}: [[Retro]] left: ambiguous: records/Retro.md, wiki/Retro.md", out)
+
+    def test_exact_match_wins_over_case(self):
+        self.write("notebook/wiki/retro notes.md", "---\ntype: Topic\n---\n")
+        self.write("notebook/records/Retro Notes.md", "---\ntype: Topic\n---\n")
+        body, _ = self.note("[[Retro Notes]]\n")
+        self.assertEqual("[Retro Notes](../../Retro%20Notes.md)\n", body)
+
+    def test_people(self):
+        body, _ = self.note("[[@Pat Lee]] [[@pat lee|Pat]] [[@Sam Roe]] [[@Retro]]\n")
+        self.assertEqual("[Pat Lee](../../../wiki/people/Pat%20Lee.md) [Pat](../../../wiki/people/Pat%20Lee.md) "
+                         "[Sam Roe](../../../wiki/people/Sam%20Roe.md) [[@Retro]]\n", body,
+                         "a person note; any case; not written yet; a name only other notes have is ambiguous")
+
+    def test_people_folder_setting(self):
+        (self.root / "notebook-kit.yaml").write_text("tasks: false\npeople: wiki/folks/  # where people go\n"
+                                                     "obsidian:\n  settings:\n    people: nope\n")
+        body, _ = self.note("[[@Sam Roe]]\n", rel="notebook/wiki/a.md")
+        self.assertEqual("[Sam Roe](folks/Sam%20Roe.md)\n", body)
+        self.write("notebook/wiki/b.md", "[[@Sam Roe]]\n")
+        self.fix("notebook/wiki/b.md", stdlib=False)  # read with PyYAML, where it is installed
+        self.assertEqual("[Sam Roe](folks/Sam%20Roe.md)\n", self.read("notebook/wiki/b.md"))
+        (self.root / "notebook-kit.yaml").write_text("people: ../out\n")
+        proc = self.fix("notebook/wiki/a.md")
+        self.assertEqual(2, proc.returncode)
+        self.assertIn("notebook-kit.yaml", proc.stderr)
+
+    def test_paths_are_relative_to_the_note(self):
+        body, _ = self.note("[[Plan (v2)|r]]\n[[@Pat Lee]]\n", rel="notebook/records/Plan.md")
+        self.assertEqual("[r](../wiki/Plan%20%28v2%29.md)\n[Pat Lee](../wiki/people/Pat%20Lee.md)\n", body)
+
+    def test_idempotent_and_line_endings_kept(self):
+        self.write(self.DAILY, "---\r\ntype: Daily Note\r\n---\r\n[[@Pat Lee]] and [[Retro]]\r\nno newline")
+        self.fix(self.DAILY)
+        once = self.read(self.DAILY)
+        self.assertEqual("---\r\ntype: Daily Note\r\n---\r\n[Pat Lee](../../../wiki/people/Pat%20Lee.md) and "
+                         "[[Retro]]\r\nno newline", once)
+        mtime = (self.root / self.DAILY).stat().st_mtime_ns
+        again = self.fix(self.DAILY)
+        self.assertEqual(once, self.read(self.DAILY))
+        self.assertEqual(mtime, (self.root / self.DAILY).stat().st_mtime_ns, "nothing changed, nothing written")
+        self.assertNotIn("->", again.stdout)
+
+    def test_dry_run(self):
+        text = "---\ntype: Daily Note\n---\n[[Retro Board]]\n"
+        self.write(self.DAILY, text)
+        proc = self.fix("--dry-run", self.DAILY)
+        self.assertEqual(0, proc.returncode)
+        self.assertIn(f"{self.DAILY}: [[Retro Board]] -> [Retro Board](../../../wiki/Retro%20Board.md)", proc.stdout)
+        self.assertEqual(text, self.read(self.DAILY))
+
+    def test_only_vault_notes_are_touched(self):
+        for rel in ("README.md", "notebook/templates/daily.md", "notebook/.obsidian/x.md", "notebook/wiki/a.txt"):
+            self.write(rel, "[[Retro Board]]\n")
+        outside = self.root.parent / "outside-fix-links.md"
+        proc = self.fix("README.md", "notebook/templates/daily.md", "notebook/.obsidian/x.md", "notebook/wiki/a.txt",
+                        "notebook/missing.md", str(outside), str(self.root / "notebook/wiki/Retro.md"))
+        self.assertEqual((0, ""), (proc.returncode, proc.stdout), proc.stderr)
+        for rel in ("README.md", "notebook/templates/daily.md", "notebook/.obsidian/x.md", "notebook/wiki/a.txt"):
+            self.assertEqual("[[Retro Board]]\n", self.read(rel))
+
+    def test_absolute_paths_inside_the_root(self):
+        self.write(self.DAILY, "[[Retro Board]]\n")
+        self.fix(str(self.root / self.DAILY))
+        self.assertEqual("[Retro Board](../../../wiki/Retro%20Board.md)\n", self.read(self.DAILY))
+
+    def test_usage_errors(self):
+        self.assertEqual(2, self.fix("--nope").returncode)
+        proc = subprocess.run([sys.executable, str(KIT / "tools/fix-links.py"), "--root", str(self.root / "no")],
+                              capture_output=True, text=True)
+        self.assertEqual(2, proc.returncode)
+
+    @unittest.skipUnless(os.environ.get("KBI_SRC"), "KBI_SRC not set")
+    def test_converted_links_pass_check_kb(self):
+        (self.root / "knowledge-base.yaml").write_text(KB_YAML_LINKS)
+        (self.root / "notebook/records/Retro.md").unlink()  # retro is unique again
+        self.write(self.DAILY, "---\ntype: Daily Note\n---\n[[@Pat Lee]] [[@Sam Roe]] [[Plan (v2)#Next steps|n]] "
+                               "[[New Topic]] [[retro]]\n")
+        self.fix(self.DAILY)
+        subprocess.run([sys.executable, str(KIT / "tools/index.py"), "--root", str(self.root)], check=True,
+                       capture_output=True)
+        check = [sys.executable, str(KIT / "tools/check-kb.py"), "--root", str(self.root), "--findings"]
+        proc = subprocess.run(check, capture_output=True, text=True)
+        self.assertEqual((0, ""), (proc.returncode, proc.stdout), proc.stderr)
+        self.write("notebook/wiki/x.md", "---\ntype: Topic\n---\n[[Retro]]\n")  # the check does see wikilinks
+        self.assertIn("wikilink: notebook/wiki/x.md: [[Retro]]", subprocess.run(check, capture_output=True,
+                                                                                 text=True).stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

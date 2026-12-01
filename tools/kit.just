@@ -84,6 +84,12 @@ move old new *flags:
 names *args:
     {{replace(kit_run, "{}", "nb-names")}} "$@"
 
+# Rewrite Obsidian wikilinks in the notes given as relative Markdown links ([[@Name]] links a person; --dry-run)
+[group('notes')]
+[positional-arguments]
+fix-links *args:
+    {{replace(kit_run, "{}", "nb-fix-links")}} "$@"
+
 # Show the pinned and newest tag of each pattern
 [group('deps')]
 [positional-arguments]

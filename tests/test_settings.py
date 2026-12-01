@@ -39,12 +39,18 @@ class SettingsFileTest(unittest.TestCase):
 
     def test_unknown_keys_and_wrong_types_name_the_file(self):
         for text, words in (("obsidan: {}\n", "unknown keys obsidan"), ("tasks: maybe\n", "tasks"),
-                            ("- a\n", "a mapping"), ("obsidian:\n  theme: dark\n", "obsidian")):
+                            ("- a\n", "a mapping"), ("obsidian:\n  theme: dark\n", "obsidian"),
+                            ("people: ../out\n", "people"), ("people: 3\n", "people")):
             self.write(text)
             with self.assertRaises(ValueError) as error:
                 obs.workspace_config(self.root)
             self.assertIn("notebook-kit.yaml", str(error.exception))
             self.assertIn(words, str(error.exception))
+
+    def test_people_folder(self):
+        self.write("people: /wiki/folks/\n")
+        self.assertEqual("wiki/folks", kit_settings.people_folder(kit_settings.load(self.root)["people"]))
+        self.assertEqual("wiki/people", kit_settings.DEFAULT_PEOPLE)
 
     def test_obsidian_section_is_the_declaration(self):
         self.write("obsidian:\n  settings:\n    app.json:\n      openBehavior: file\n"

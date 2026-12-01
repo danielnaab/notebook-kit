@@ -1,5 +1,37 @@
 # Changelog
 
+## v3.2.0 - 2026-12-01
+
+### Added
+
+- **`just fix-links FILE...`** (the tool `nb-fix-links`, `tools/fix-links.py`): rewrites Obsidian wikilinks in the
+  vault notes given as relative Markdown links, the vault's convention. `[[Name]]`, `[[Name|text]]`,
+  `[[Name#Heading]]` and `[[Name#Heading|text]]` link the note whose filename is `Name` (exact, else any case), or
+  `wiki/Name.md`, not written yet; `[[@Name]]` links a person in the people folder, then anywhere in the vault,
+  or the unwritten `wiki/people/Name.md`. Ambiguous names, embeds (`![[...]]`), and wikilinks in code, comments
+  or frontmatter are left and reported. One line per link (`FILE: [[old]] -> [text](href)` or
+  `FILE: [[old]] left: REASON`); exit 0 when it ran, 2 on a usage or settings error; `--dry-run` writes nothing;
+  a second run changes nothing. Files outside the vault, hidden folders, and `.okfignore` matches are skipped. It
+  needs only `python3`'s standard library, so a sync script can run it without Nix:
+  `python3 .patterns/notebook-kit/tools/fix-links.py --root . FILE...`.
+- **`people`** in `notebook-kit.yaml`: the vault folder of people notes (default `wiki/people`).
+- **`check-kb --findings`** prints only the failing findings, one per line and sorted, as the indented lines of the
+  default output without their indent (`link_validator: wikilink: notebook/x.md: [[Name]]`): no summaries, no
+  notices. **`check-tasks --findings`** prints only the errors, one per line and sorted: no summary, nothing when
+  skipped. Exit codes are unchanged. A line is the same for the same files, so a caller can run a check before and
+  after a change and fail only on new lines.
+- The adoption guide adds notebook-kit v3.2.0.
+
+### Upgrading
+
+Nothing is required: take the release with `just upgrade notebook-kit@v3.2.0`.
+
+- Optional: a script that commits notes typed in Obsidian without the hooks can run fix-links on the changed
+  notes first, e.g. `python3 .patterns/notebook-kit/tools/fix-links.py --root . $(git diff --name-only -- notebook)`.
+  Done when `just check-kb` reports no `wikilink` lines for them.
+- Optional: set `people:` in `notebook-kit.yaml` if people notes live elsewhere than `wiki/people/`.
+- A tool that runs `check-kb --findings` or `check-tasks --findings` (a baseline comparison) needs this version.
+
 ## v3.1.2 - 2026-12-01
 
 ### Fixed

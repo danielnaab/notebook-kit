@@ -42,9 +42,14 @@ Records without `status` are no longer a deviation: knowledge-base-kit's tempora
 - `just check-kb` runs [knowledge-base-kit's checker](https://github.com/danielnaab/knowledge-base-kit/blob/v2.0.0/docs/tools.md)
   over the scopes in `rules.checks`: links and heading anchors, lifecycle `status`, provenance, and OKF
   conformance of the vault (`type` on every note, index shapes, link classes). Links to notes not written yet
-  are counted, not failed.
+  are counted, not failed. `--findings` prints only the failing findings, one per line, sorted, each the same
+  for the same files (`link_validator: wikilink: notebook/x.md: [[Name]]`), with no summaries or notices, so a
+  caller can run it before and after a change and fail only on the new lines. Exit codes are unchanged: 0 clean,
+  1 findings, 2 a configuration error (on stderr).
 - `just index --check` reports stale folder indexes.
-- `just check-tasks` validates task records and the index.
+- `just check-tasks` validates task records and the index. `--findings` prints only the errors, one per line,
+  sorted (`notebook/tasks/2026-11/x.md: invalid status`): no summary, and nothing when the workspace keeps no
+  task records.
 - `just check-templates` reports drift between a workspace's templates and the kit's canonical copies.
 - `just check-obsidian` reports drift between the vault's shared Obsidian settings and the kit's seed.
 - Write boundaries and `askFirst` approvals are not machine-checked. Verify them in Plan → Patch → Verify.
