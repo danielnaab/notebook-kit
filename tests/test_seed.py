@@ -161,7 +161,7 @@ class SeedTest(unittest.TestCase):
     def test_hook_skips_staged_pattern_markdown(self):
         # Explicit paths bypass markdownlint's ignores, so the hook must not pass pattern files at all: the pattern's
         # seed links resolve only inside a workspace. The patterns folder is the one tuteur's marker README names.
-        self.assertEqual(["--no-globs", "README.md"], self.staged_lint_args(".patterns"))
+        self.assertEqual(["--no-globs", "./README.md"], self.staged_lint_args(".patterns"))
 
     def test_hook_skips_a_patterns_folder_under_another_name_or_a_subdirectory_flake(self):
         # a workspace that kept graft's .scions/ (kit v3.0 and earlier), or whose flake sits in a subdirectory
@@ -175,25 +175,60 @@ class SeedTest(unittest.TestCase):
                 shutil.move(self.root / ".patterns", self.root / folder)
                 justfile = self.root / "justfile"
                 justfile.write_text(justfile.read_text().replace('".patterns/', f'"{folder}/'))
-                self.assertEqual(["--no-globs", "README.md"], self.staged_lint_args(folder))
+                self.assertEqual(["--no-globs", "./README.md"], self.staged_lint_args(folder))
 
-    def staged_lint_args(self, patterns):
+    def test_hook_passes_each_staged_name_as_one_argument(self):
+        # Names a title can give a note: spaces and non-ASCII (git C-quotes those without -z), and leading # or !
+        # (a negation to markdownlint-cli2, so each path gets ./); a leading - or a newline must not split or vanish.
+        names = ["a note.md", "a \u2014 b.md", "#tag.md", "!bang.md", "-dash.md", "two\nlines.md", "sub dir/x [1].md"]
+        (self.root / "sub dir").mkdir()
+        for name in names:
+            (self.root / name).write_text("# A\n\ntext\n")
+        args = self.staged_lint_args(".patterns", names)
+        self.assertEqual("--no-globs", args[0])
+        self.assertEqual(sorted(["./README.md", *(f"./{name}" for name in names)]), sorted(args[1:]))
+
+    @unittest.skipUnless(shutil.which("markdownlint-cli2"), "markdownlint-cli2 not on PATH")
+    def test_hook_lints_staged_names_with_spaces_and_non_ascii(self):
+        # The real markdownlint: a heading without its blank line fails in whichever staged file it is.
+        for bad in ("a note.md", "a \u2014 b.md"):
+            with self.subTest(bad=bad):
+                tmp = tempfile.TemporaryDirectory()
+                self.addCleanup(tmp.cleanup)
+                self.root = Path(tmp.name)
+                build_workspace(self.root)
+                names = ["plain.md", "a note.md", "a \u2014 b.md"]
+                for name in names:
+                    (self.root / name).write_text("# A\ntext\n" if name == bad else "# A\n\ntext\n")
+                proc = self.run_staged_hook(".patterns", names, lint=None)
+                self.assertNotEqual(0, proc.returncode, proc.stdout + proc.stderr)
+                self.assertIn("Linting: 4 file(s)", proc.stdout + proc.stderr)  # and README.md
+                self.assertIn(f"{bad}:1 MD022", proc.stdout + proc.stderr)
+
+    def staged_lint_args(self, patterns, names=()):
+        record = self.root / ".lint-args"
+        proc = self.run_staged_hook(patterns, names, lint=f'#!/bin/sh\nprintf "%s\\0" "$@" > "{record}"\n')
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        return record.read_text().split("\0")[:-1]
+
+    def run_staged_hook(self, patterns, names, lint):
+        """Stage README.md, the patterns folder's READMEs and names, then run the kit hook; lint stubs markdownlint."""
         hook = self.root / ".hook"
         shutil.copy2(KIT / "tools/hooks/pre-commit", hook)
         stubs = self.root / ".stubs"
         stubs.mkdir()
-        record = self.root / ".lint-args"
-        (stubs / "markdownlint-cli2").write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{record}"\n')
+        if lint is not None:
+            (stubs / "markdownlint-cli2").write_text(lint)
         (stubs / "nix").write_text("#!/bin/sh\nexit 0\n")
+        (stubs / "just").write_text("#!/bin/sh\nexit 0\n")
         for stub in stubs.iterdir():
             stub.chmod(0o755)
         subprocess.run(["git", "init", "-q", "-b", "main"], cwd=self.root, check=True)
-        subprocess.run(["git", "add", "README.md", f"{patterns}/README.md", f"{patterns}/notebook-kit/README.md"],
+        subprocess.run(["git", "--literal-pathspecs", "add", "--", "README.md", f"{patterns}/README.md",
+                        f"{patterns}/notebook-kit/README.md", *names],
                        cwd=self.root, check=True)
-        proc = subprocess.run(["sh", str(hook)], cwd=self.root, capture_output=True,
+        return subprocess.run(["sh", str(hook)], cwd=self.root, capture_output=True,
                               text=True, env={**os.environ, "PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}"})
-        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
-        return record.read_text().split()
 
     def test_hook_never_runs_nix_without_a_root_flake(self):
         # A workspace whose flake is in a subdirectory: with no tools on PATH the hook says so, and never runs nix.

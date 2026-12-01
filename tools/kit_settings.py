@@ -59,9 +59,9 @@ def scions_dirs(root: Path) -> list[str]:
     Found by the marker, not by name, so `.patterns/`, `.scions/` and either under a subdirectory flake all count.
     git grep does not descend into submodules, so a pattern's own patterns folder is never one of them.
     """
-    proc = subprocess.run(["git", "-C", str(root), "grep", "--cached", "-l", "-F",
+    proc = subprocess.run(["git", "-C", str(root), "grep", "--cached", "-l", "-z", "-F",
                            *(arg for marker in GRAFT_MARKERS for arg in ("-e", marker)), "--",
                            "README.md", "*/README.md"], capture_output=True, text=True)
     if proc.returncode != 0:
         return []
-    return sorted({str(Path(line).parent) for line in proc.stdout.splitlines() if line})
+    return sorted({str(Path(line).parent) for line in proc.stdout.split("\0") if line})

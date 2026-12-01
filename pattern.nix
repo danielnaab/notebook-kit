@@ -68,13 +68,15 @@ let
       # marker, whatever its name: .patterns/, or .scions/ in an older workspace)
       IFS='
       '
+      set -f
       # shellcheck disable=SC2046
-      set -- $(git grep --cached -l -F -e '<!-- managed by graft: https://github.com/danielnaab/graft -->' -e '<!-- managed by tuteur: https://github.com/danielnaab/tuteur -->' \
+      set -- $(git -c core.quotepath=off grep --cached -l -F -e '<!-- managed by graft: https://github.com/danielnaab/graft -->' -e '<!-- managed by tuteur: https://github.com/danielnaab/tuteur -->' \
         -- README.md '*/README.md' 2>/dev/null | sed -n 's|README\.md$||; s|/$||; /^$/d; s|^|:!|p' || true)
-      # shellcheck disable=SC2046
-      set -- $(git diff --cached --name-only --diff-filter=ACM -- '*.md' "$@")
-      [ "$#" -gt 0 ] || exit 0
-      markdownlint-cli2 --no-globs "$@"
+      # NUL-separated (-z: never C-quoted), so every name (spaces, non-ASCII, newlines) is one argument, with ./ in
+      # front: markdownlint-cli2 reads a leading # or ! as a negation even with --no-globs
+      mapfile -d "" -t files < <(git diff --cached --name-only -z --diff-filter=ACM -- '*.md' "$@")
+      [ "''${#files[@]}" -gt 0 ] || exit 0
+      markdownlint-cli2 --no-globs "''${files[@]/#/./}"
       check-kb
     '';
     meta.description = "The pre-commit check: markdownlint on staged Markdown, then check-kb";

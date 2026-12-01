@@ -1,5 +1,25 @@
 # Changelog
 
+## v3.1.2 - 2026-12-01
+
+### Fixed
+
+- **The pre-commit hook lints every staged Markdown file, whatever its name.** With git's default
+  `core.quotepath`, a name with non-ASCII characters (an em dash, say, as `just names` can give a note) came out
+  C-quoted, so markdownlint got a path that does not exist and the file was silently not linted. The hook
+  (`tools/hooks/pre-commit`, and the `nb-pre-commit` command) now reads the staged names NUL-separated
+  (`git diff -z`, through `xargs -0`), so a name with spaces, non-ASCII characters or a newline is one argument, and
+  puts `./` in front of each, since markdownlint-cli2 reads a leading `#` or `!` as a negation even with `--no-globs`.
+  Globbing is off while it collects the patterns folder's pathspecs.
+- `kit_settings.py` reads the patterns folders from `git grep -z`, so a folder name is never C-quoted.
+- The adoption guide adds notebook-kit v3.1.2.
+
+### Upgrading
+
+Nothing to change: the workspace's `.githooks/pre-commit` wrapper runs the kit's hook in place. Take the release with
+`just upgrade` (or the weekly upgrade). To check, stage a note whose name has a space or a non-ASCII character and
+commit: markdownlint's `Linting: N file(s)` counts every staged Markdown file.
+
 ## v3.1.1 - 2026-11-28
 
 ### Fixed

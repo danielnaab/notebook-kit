@@ -27,7 +27,7 @@
           inherit (own) tools apps packages;
           checks = own.checks // {
             tests = pkgs.runCommand "kit-tests" {
-              nativeBuildInputs = [ python pkgs.git pkgs.just ];
+              nativeBuildInputs = [ python pkgs.git pkgs.just pkgs.markdownlint-cli2 ];
               KBI_SRC = "${patterns.knowledge-base-kit}/src";
               PYTHONDONTWRITEBYTECODE = "1";
             } ''
@@ -60,6 +60,12 @@
                 check-tasks --root . | grep -q 'skipped'
                 # the hook command: nothing staged, nothing to check
                 git init -q . && nb-pre-commit
+                # every staged name is one argument: a heading without its blank line fails, whatever the name
+                printf '# A\n\ntext\n' > plain.md
+                printf '# A\ntext\n' > 'a — b.md' && printf '# A\ntext\n' > '#a c.md'
+                git add plain.md 'a — b.md' '#a c.md'
+                if nb-pre-commit > lint.out 2>&1; then echo 'nb-pre-commit passed bad Markdown' >&2; exit 1; fi
+                grep -q 'Linting: 3 file(s)' lint.out && grep -q '^a — b.md:1 MD022' lint.out && grep -q '^#a c.md:1 MD022' lint.out
                 touch $out
               '';
           };
