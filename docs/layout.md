@@ -62,6 +62,13 @@ Every note in the bundle is OKF frontmatter plus a Markdown body.
 - Move notes with `just move OLD NEW`: it rewrites every relative link to and from them. Obsidian does
   the same for renames made inside Obsidian. Neither changes link text, so a link keeps the name it was written with.
 - Spaces in a destination are written `%20`, as Obsidian writes them; the checks read either form.
+- `just fix-links FILE...` rewrites the wikilinks in the notes given as relative Markdown links, for a
+  wikilink typed in Obsidian or committed by a sync that skips the hooks: `[[Name]]`, `[[Name|text]]`,
+  `[[Name#Heading]]` and `[[Name#Heading|text]]` link the note with that filename (any case when no exact match), or
+  `wiki/Name.md`, not written yet; `[[@Name]]` links a person in `wiki/people/` (notebook-kit.yaml `people`), or
+  `wiki/people/Name.md`, not written yet. Ambiguous names, embeds (`![[...]]`), and wikilinks in code, comments or
+  frontmatter are left and reported. `--dry-run` only reports. It needs only `python3`'s standard library, so a
+  sync script can run `python3 .patterns/notebook-kit/tools/fix-links.py --root . FILE...` without Nix.
 - Backticks are for literal paths, patterns, and code, not for navigation.
 
 ## Index files

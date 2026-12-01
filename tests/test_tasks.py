@@ -1,7 +1,10 @@
 """Regression tests for the read-only task checker; fixtures contain no real work data."""
 from datetime import date
 import importlib.util
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -223,6 +226,36 @@ The outcome is verified within authorization.
 
     def test_default_path_without_configuration(self):
         self.assertEqual("notebook/tasks", checker.tasks_path(self.root))
+
+    # --findings: only the errors, one per line, sorted; nothing else
+
+    def run_check(self, *args):
+        return subprocess.run([sys.executable, spec.origin, "--root", str(self.root), *args], capture_output=True,
+                              text=True, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+
+    def test_findings_clean(self):
+        proc = self.run_check("--findings")
+        self.assertEqual((0, ""), (proc.returncode, proc.stdout), proc.stderr)
+        self.assertIn("Task validation: 0 errors.", self.run_check().stdout, "the default output keeps its summary")
+
+    def test_findings_are_the_error_lines(self):
+        self.write("b.md", {**self.meta, "status": "nope"})
+        self.write("a.md", {k: v for k, v in self.meta.items() if k != "owner"})
+        self.index()
+        proc = self.run_check("--findings")
+        self.assertEqual(1, proc.returncode)
+        lines = proc.stdout.splitlines()
+        self.assertEqual(sorted(lines), lines)
+        self.assertIn("notebook/tasks/2026-11/a.md: missing required field owner", lines)
+        self.assertIn("notebook/tasks/2026-11/b.md: invalid status", lines)
+        self.assertFalse(any("Task validation" in line or str(self.root) in line for line in lines), lines)
+        self.assertEqual(proc.stdout, self.run_check("--findings").stdout, "the same files, the same lines")
+        self.assertEqual(sorted(lines), sorted(self.run_check().stdout.splitlines()[:-1]))
+
+    def test_findings_skipped_prints_nothing(self):
+        (self.root / "notebook-kit.yaml").write_text("tasks: false\n")
+        proc = self.run_check("--findings")
+        self.assertEqual((0, ""), (proc.returncode, proc.stdout), proc.stderr)
 
 
 if __name__ == "__main__":

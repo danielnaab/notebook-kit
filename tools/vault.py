@@ -14,7 +14,10 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-import yaml
+try:
+    import yaml
+except ImportError:  # fix-links runs with the standard library only, and uses no YAML helper here
+    yaml = None
 
 OKF_VERSION = "0.2"
 DEFAULT_BUNDLE = "notebook"
@@ -187,10 +190,14 @@ def split_destination(destination: str) -> tuple[str, str, bool]:
     return unquote(raw[:cut]), raw[cut:], angle
 
 
+# Characters a bare link destination keeps as written; the rest (spaces, parentheses, ...) are percent-encoded.
+DESTINATION_SAFE = "/._-~!$&'*+,;=:@"
+
+
 def format_destination(path: str, suffix: str, angle: bool) -> str:
     if angle:
         return f"<{path}{suffix}>"
-    return quote(path, safe="/._-~!$&'*+,;=:@") + suffix
+    return quote(path, safe=DESTINATION_SAFE) + suffix
 
 
 def is_local(destination: str) -> bool:

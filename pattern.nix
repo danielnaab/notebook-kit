@@ -2,8 +2,8 @@
 # reads it by this name). It needs knowledge-base-kit pinned beside it: the checker the kit's tools run.
 #
 # tools (packages.<system>.tools, on PATH in the dev shell), each also an app (`nix run .#check-kb`):
-#   check-kb, check-tasks, check-templates, check-obsidian, upgrade-obsidian, nb-index, nb-move, nb-names, nb-convert,
-#   plus just and markdownlint-cli2. tools/kit.just runs them as `just check-kb`, `just index`, `just move`, ...
+#   check-kb, check-tasks, check-templates, check-obsidian, upgrade-obsidian, nb-index, nb-move, nb-names, nb-fix-links,
+#   nb-convert, plus just and markdownlint-cli2. tools/kit.just runs them as `just check-kb`, `just index`, `just move`, ...
 # packages.obsidian-plugins: the pinned community-plugin releases upgrade-obsidian installs.
 # checks.<system>.notebook-kit-tasks: check-tasks on the workspace, when its flake's source has a notebook-kit.yaml
 #   at the top (a flake in a subdirectory keeps its notes out of the store, so it gets none: `just check` runs
@@ -40,6 +40,8 @@ let
     nb-index = [ "index.py" "Generate the vault's index.md listings from note frontmatter (--check: report stale ones)" true ];
     nb-move = [ "move.py" "Move a note or folder and rewrite the links to and from it" true ];
     nb-names = [ "names.py" "Name notes by their titles, rewriting the links to them (--fix; default: report)" true ];
+    nb-fix-links = [ "fix-links.py"
+      "Rewrite Obsidian wikilinks in the notes given as relative Markdown links (--dry-run)" false ];
     nb-convert = [ "convert.py" "Convert a v0.1 workspace to the v0.2 vault layout" true ];
   };
 
@@ -106,6 +108,7 @@ let
       move = { run = "nb-move"; description = "Move a note or folder and rewrite the links to and from it (paths from the repository root; --dry-run)"; };
       names = { run = "nb-names"; description = "Report notes not named by their titles, or repeating the name; --fix renames them and rewrites links"; };
       upgrade-obsidian = { run = "upgrade-obsidian"; description = "Merge the kit's Obsidian settings into the vault, keeping local changes (quit Obsidian first)"; };
+      fix-links = { run = "nb-fix-links"; description = "Rewrite Obsidian wikilinks in the notes given as relative Markdown links ([[@Name]] links a person; --dry-run)"; };
       convert = { run = "nb-convert"; description = "Convert a v0.1 workspace to the v0.2 vault layout (--dry-run)"; };
     };
   };

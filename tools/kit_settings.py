@@ -4,6 +4,7 @@ A workspace keeps its notebook-kit settings in `notebook-kit.yaml` at its top (d
 read when a tool runs. Every key is optional, and an absent file means the defaults:
 
     tasks: false          # the workspace keeps no task records: check-tasks (and the flake's task check) skip
+    people: wiki/people   # the vault folder of people notes, which fix-links resolves [[@Name]] against
     obsidian:             # deliberate deviations from the kit's seeded Obsidian settings (docs/obsidian.md)
       settings: {...}
       identity: {...}
@@ -19,10 +20,14 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-import yaml
+try:
+    import yaml
+except ImportError:  # fix-links runs with the standard library only: it reads settings itself, checked here
+    yaml = None
 
 SETTINGS_FILE = "notebook-kit.yaml"
-KEYS = ("tasks", "obsidian")
+KEYS = ("tasks", "people", "obsidian")
+DEFAULT_PEOPLE = "wiki/people"
 # The first line of the scions README that graft writes (graft's lib/common.sh MARKER), and tuteur, its successor.
 GRAFT_MARKERS = (
     "<!-- managed by graft: https://github.com/danielnaab/graft -->",
@@ -48,9 +53,22 @@ def load(root: Path) -> dict:
         raise ValueError(f"{SETTINGS_FILE}: unknown keys {', '.join(unknown)}; expected {', '.join(KEYS)}")
     if "tasks" in data and not isinstance(data["tasks"], bool):
         raise ValueError(f"{SETTINGS_FILE}: tasks must be true or false")
+    if "people" in data and people_folder(data["people"]) is None:
+        raise ValueError(f"{SETTINGS_FILE}: people must be a folder in the vault, such as {DEFAULT_PEOPLE}")
     if data.get("obsidian") is not None and not isinstance(data["obsidian"], dict):
         raise ValueError(f"{SETTINGS_FILE}: obsidian must be a mapping of settings and identity")
     return data
+
+
+def people_folder(value) -> str | None:
+    """A `people` setting as a vault-relative folder ("wiki/people"), or None when it is not one."""
+    if not isinstance(value, str):
+        return None
+    folder = value.strip().strip("/")
+    parts = folder.split("/")
+    if not folder or any(part in ("", ".", "..") for part in parts):
+        return None
+    return folder
 
 
 def scions_dirs(root: Path) -> list[str]:

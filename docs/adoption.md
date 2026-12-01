@@ -38,7 +38,7 @@ on graft, or on tuteur v0.2.0 or earlier, takes tuteur v0.2.1 first: this releas
    ```sh
    git init -b main && git add -A
    nix run github:danielnaab/tuteur/v0.3.0 -- add https://github.com/danielnaab/knowledge-base-kit@v3.0.1
-   nix run github:danielnaab/tuteur/v0.3.0 -- add https://github.com/danielnaab/notebook-kit@v3.1.2
+   nix run github:danielnaab/tuteur/v0.3.0 -- add https://github.com/danielnaab/notebook-kit@v3.2.0
    git commit -m "Seed the workspace"   # Nix reads the patterns at the commits the repository records
    nix flake lock
    cp .patterns/notebook-kit/templates/*.md notebook/templates/
@@ -66,7 +66,7 @@ its name. To move it to `.patterns/`, follow the v3.1.0 **Upgrading** steps in t
 | --- | --- |
 | Conventions | `AGENTS.md` links `.patterns/README.md` (what each pattern ships) and into `.patterns/notebook-kit/docs/`; the local `docs/conventions.md` states only local rules. |
 | Agent skills | `.pi/settings.json` lists `../.patterns/notebook-kit/skills` under `skills`. |
-| Tools and flake wiring | The kit's [`pattern.nix`](../pattern.nix): tuteur's `mkFlake` puts the tools in `packages.<system>.tools` (and the dev shell) and an app per tool: `check-kb`, `check-tasks`, `check-templates`, `check-obsidian`, `upgrade-obsidian`, `nb-index`, `nb-move`, `nb-names`, and `nb-convert` (the v0.2 upgrade), plus `just` and `markdownlint-cli2`; `packages.<system>.obsidian-plugins`; and the task check `checks.<system>.notebook-kit-tasks` when the flake's source has a `notebook-kit.yaml`. `flake.nix` names no kit. |
+| Tools and flake wiring | The kit's [`pattern.nix`](../pattern.nix): tuteur's `mkFlake` puts the tools in `packages.<system>.tools` (and the dev shell) and an app per tool: `check-kb`, `check-tasks`, `check-templates`, `check-obsidian`, `upgrade-obsidian`, `nb-index`, `nb-move`, `nb-names`, `nb-fix-links`, and `nb-convert` (the v0.2 upgrade), plus `just` and `markdownlint-cli2`; `packages.<system>.obsidian-plugins`; and the task check `checks.<system>.notebook-kit-tasks` when the flake's source has a `notebook-kit.yaml`. `flake.nix` names no kit. |
 | Settings | `notebook-kit.yaml` at the top, read when a tool runs ([workspace settings](#workspace-settings)). |
 | Operations menu | The seeded `justfile` imports `tools/kit.just` from the pattern ([run operations with just](#run-operations-with-just)). |
 | Hook | The seeded `.githooks/pre-commit` wrapper runs the kit's hook; `core.hooksPath` is `.githooks`. |
@@ -78,6 +78,7 @@ its name. To move it to `.patterns/`, follow the v3.1.0 **Upgrading** steps in t
 
 ```yaml
 tasks: false          # the workspace keeps no task records: check-tasks and the task check skip (default: true)
+people: wiki/people   # the vault folder of people notes, which fix-links resolves [[@Name]] against (the default)
 obsidian:             # deliberate deviations from the kit's seeded Obsidian settings
   settings:
     app.json:
@@ -88,7 +89,7 @@ obsidian:             # deliberate deviations from the kit's seeded Obsidian set
     stripe: ["#3366cc", "#cc6633"]
 ```
 
-`obsidian` is described in [Obsidian: declared deviations](obsidian.md#declared-deviations). The tools read the
+`people` is a folder in the vault ([fix-links](layout.md#links)). `obsidian` is described in [Obsidian: declared deviations](obsidian.md#declared-deviations). The tools read the
 file in the directory they run from (`--root`), which `just` makes the workspace's top. An unknown key or a wrong
 type is an error that names the file.
 
@@ -100,7 +101,7 @@ upgrade. `just` lists it by group:
 | Group | Recipes |
 | --- | --- |
 | `check` | `check` (patterns-check, check-kb, check-tasks, `index --check`, check-obsidian, then `check-local`), `patterns-check` (alias `graft-check`), `check-kb`, `check-tasks`, `check-templates`, `check-obsidian` |
-| `notes` | `index`, `move OLD NEW` |
+| `notes` | `index`, `move OLD NEW`, `names`, `fix-links FILE...` |
 | `deps` | `outdated`, `changelog [NAMES]`, `upgrade [TARGETS]`, `migrate`, `sync` (tuteur with no arguments) |
 | `migrations` | `upgrade-obsidian`, `convert` |
 

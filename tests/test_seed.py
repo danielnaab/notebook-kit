@@ -261,7 +261,7 @@ class SeedTest(unittest.TestCase):
 JUST = shutil.which("just")
 KIT_RECIPES = {
     "check": ["check", "patterns-check", "check-kb", "check-tasks", "check-templates", "check-obsidian"],
-    "notes": ["index", "move", "names"],
+    "notes": ["index", "move", "names", "fix-links"],
     "deps": ["outdated", "changelog", "upgrade", "migrate", "sync"],
     "migrations": ["convert", "upgrade-obsidian"],
 }
@@ -281,7 +281,7 @@ class JustMenuTest(unittest.TestCase):
         self.stubs.mkdir()
         self.log = self.root / ".calls"
         for name in ("check-kb", "check-tasks", "check-templates", "check-obsidian", "nb-index", "nb-move", "nb-names",
-                     "nb-convert", "upgrade-obsidian", "tuteur"):
+                     "nb-fix-links", "nb-convert", "upgrade-obsidian", "tuteur"):
             stub = self.stubs / name
             stub.write_text(f'#!/bin/sh\n{{ printf {name}; for a; do printf "\\037%s" "$a"; done; echo; }} >> "{self.log}"\n')
             stub.chmod(0o755)
@@ -354,9 +354,13 @@ class JustMenuTest(unittest.TestCase):
         self.just("index", "--check")
         self.just("names", "notebook/wiki/a b.md", "--fix")
         self.just("changelog", "notebook-kit")
+        self.just("fix-links", "--dry-run", "notebook/records/a b.md")
+        self.just("check-kb", "--findings")
+        self.just("check-tasks", "--findings")
         self.assertEqual([["nb-move", "notebook/a b.md", "notebook/c.md", "--dry-run"], ["nb-index", "--check"],
-                          ["nb-names", "notebook/wiki/a b.md", "--fix"], ["tuteur", "changelog", "notebook-kit"]],
-                         self.calls())
+                          ["nb-names", "notebook/wiki/a b.md", "--fix"], ["tuteur", "changelog", "notebook-kit"],
+                          ["nb-fix-links", "--dry-run", "notebook/records/a b.md"], ["check-kb", "--findings"],
+                          ["check-tasks", "--findings"]], self.calls())
 
     def test_sync_runs_tuteur_bare_and_upgrade_applies_obsidian_and_lists_next_steps(self):
         self.just("sync")

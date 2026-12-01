@@ -21,7 +21,7 @@
           # the seed: a workspace's source, with its notebook-kit.yaml and empty task index
           seeded = kit ./seed/common;
           names = [ "check-kb" "check-obsidian" "check-tasks" "check-templates" "just" "markdownlint-cli2"
-                    "nb-convert" "nb-index" "nb-move" "nb-names" "nb-pre-commit" "upgrade-obsidian" ];
+                    "nb-convert" "nb-fix-links" "nb-index" "nb-move" "nb-names" "nb-pre-commit" "upgrade-obsidian" ];
         in
         {
           inherit (own) tools apps packages;
@@ -58,6 +58,11 @@
                 mkdir ws && cd ws
                 printf 'tasks: false\n' > notebook-kit.yaml
                 check-tasks --root . | grep -q 'skipped'
+                # the wrapped commands pass their flags through: --findings prints nothing when skipped
+                test -z "$(check-tasks --root . --findings)"
+                mkdir -p notebook/wiki && printf '[[A b]]\n' > notebook/wiki/x.md
+                nb-fix-links --root . notebook/wiki/x.md | grep -qF -- '-> [A b](A%20b.md)'
+                grep -qxF '[A b](A%20b.md)' notebook/wiki/x.md
                 # the hook command: nothing staged, nothing to check
                 git init -q . && nb-pre-commit
                 # every staged name is one argument: a heading without its blank line fails, whatever the name
