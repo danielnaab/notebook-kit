@@ -1,5 +1,22 @@
 # Changelog
 
+## v3.2.1 - 2026-12-06
+
+### Changed
+
+- **The kit's own repository runs its commands with pot.** Its `flake.nix` takes `inputs.pot`
+  (`github:danielnaab/pot/v0.9.0`) and declares the kit's own commands as its repo kit, so tuteur's `mkFlake` builds
+  `packages.<system>.pot-kits` (a new flake check builds it too). A new CI workflow, `pot`, runs `check-kb` through
+  pot-action on a runner with no Nix, from an export a Nix job builds per commit; it sits beside `docs` and is not
+  required yet. In the kit's dev shell the tools are pot's wrappers now: with a pot root on the host they run under
+  it, else they run directly with a one-line notice. `nix run .#check-kb` and the other apps are unchanged.
+- No consumer reads the kit's `flake.nix`, so a workspace gets nothing new: `pattern.nix` is unchanged.
+- The adoption guide adds notebook-kit v3.2.1.
+
+### Upgrading
+
+Nothing to change: take the release with `nix run .#tuteur upgrade` (or the weekly upgrade).
+
 ## v3.2.0 - 2026-12-01
 
 ### Added
