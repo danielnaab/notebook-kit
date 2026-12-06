@@ -6,6 +6,9 @@
   inputs = {
     graft.url = "github:danielnaab/tuteur/v0.3.0";
     nixpkgs.follows = "graft/nixpkgs";
+    # pot (since v3.2.1): with it, mkFlake builds packages.<system>.pot-kits, so the kit's own commands are this repo's kit
+    # and CI runs them with pot (.github/workflows/pot.yml); pot-action's ci root takes the same pot
+    pot.url = "github:danielnaab/pot/v0.9.0";
   };
 
   outputs = { self, graft, ... }@inputs:
@@ -25,7 +28,11 @@
         in
         {
           inherit (own) tools apps packages;
+          # the repo kit: the kit's own commands, as pot runs them in this repository (none requests anything)
+          inherit (own) kit;
           checks = own.checks // {
+            # the repo kit's bundle (inputs.pot): what pot-action's export takes, built so a kit pot refuses fails here
+            pot-kits = self.packages.${system}.pot-kits;
             tests = pkgs.runCommand "kit-tests" {
               nativeBuildInputs = [ python pkgs.git pkgs.just pkgs.markdownlint-cli2 ];
               KBI_SRC = "${patterns.knowledge-base-kit}/src";
