@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **tuteur v0.5.0** (was v0.3.0), in the kit's flake and the seed's (`seed/common/flake.nix`): a new workspace
+  starts on it. The kit's nixpkgs follows tuteur's, so its own flake moves to nixos-26.05 from the end-of-life
+  25.05; consumers keep their own nixpkgs as before. 26.05's markdownlint-cli2 (0.21) prints `FILE:LINE error RULE`;
+  the hook passes its output through unchanged.
+- **The adoption guide's subdirectory workspace** puts the built tools on `PATH` in `.envrc` (`PATH_add
+  .local/tools/bin`) instead of `use flake path:nix/workspace`, and names tuteur v0.5.0.
+
 ## v3.2.1 - 2026-12-06
 
 ### Changed

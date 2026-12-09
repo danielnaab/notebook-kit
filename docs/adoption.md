@@ -37,8 +37,8 @@ on graft, or on tuteur v0.2.0 or earlier, takes tuteur v0.2.1 first: this releas
 
    ```sh
    git init -b main && git add -A
-   nix run github:danielnaab/tuteur/v0.3.0 -- add https://github.com/danielnaab/knowledge-base-kit@v3.0.1
-   nix run github:danielnaab/tuteur/v0.3.0 -- add https://github.com/danielnaab/notebook-kit@v3.2.1
+   nix run github:danielnaab/tuteur/v0.5.0 -- add https://github.com/danielnaab/knowledge-base-kit@v3.0.1
+   nix run github:danielnaab/tuteur/v0.5.0 -- add https://github.com/danielnaab/notebook-kit@v3.2.1
    git commit -m "Seed the workspace"   # Nix reads the patterns at the commits the repository records
    nix flake lock
    cp .patterns/notebook-kit/templates/*.md notebook/templates/
@@ -179,17 +179,17 @@ nix/workspace/flake.lock
 nix/workspace/.patterns/   the patterns (git submodules), under the flake
 notebook-kit.yaml          still at the top: the tools read it where they run
 justfile                   names the path: flake and the patterns under it
-.envrc                     use flake path:nix/workspace
+.envrc                     PATH_add .local/tools/bin (the built tools; not `use flake`)
 ```
 
 In `nix/workspace/flake.nix`:
 
 ```nix
-  inputs.graft.url = "github:danielnaab/tuteur/v0.3.0";
+  inputs.graft.url = "github:danielnaab/tuteur/v0.5.0";
   outputs = inputs: inputs.graft.lib.mkFlake { inherit inputs; };
 ```
 
-Add the patterns there: `nix run github:danielnaab/tuteur/v0.3.0 -- add --dir nix/workspace/.patterns URL@TAG`.
+Add the patterns there: `nix run github:danielnaab/tuteur/v0.5.0 -- add --dir nix/workspace/.patterns URL@TAG`.
 In the `justfile`:
 
 ```just
@@ -210,6 +210,10 @@ What changes:
 - `just check` is the check. The flake's source holds no notes and no `notebook-kit.yaml`, so it has no task
   check; `just check` runs `tuteur check` and the kit's tools on the working tree.
   `nix flake check path:nix/workspace` still evaluates the flake.
+- direnv puts the built tools on `PATH` (`.envrc`: `PATH_add .local/tools/bin`, after the `nix build` above);
+  `use flake`, even with `path:nix/workspace`, has direnv evaluate the flake on every change and gives a dev shell
+  the workspace doesn't need. A small script can rebuild when `flake.lock` or a pattern moves and print the bin
+  directory, for the `.envrc`, the `justfile` and the pre-commit hook alike.
 - Name the flake as `path:nix/workspace` in every Nix command, or let `just` do it. Inside a Git checkout a plain
   path (`.`, `nix/workspace`) or `git+file:` reference can copy the whole repository, even with `?dir=`;
   without lazy trees, every command does.
