@@ -20,32 +20,32 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1795828969,
-        "narHash": "sha256-ePfWqAJb98lVI6WO4ywJ5b3ju1wromdAz9gRyc1MQww=",
+        "lastModified": 1796789325,
+        "narHash": "sha256-UxD474JTXQPs53G3T+uYU49EDcTEJ16z0Td4IlpzQJQ=",
         "owner": "danielnaab",
         "repo": "tuteur",
-        "rev": "c39490ffcbb200986bb09819ec0f4395d1ac2b2b",
+        "rev": "b296f530c884a0c01425b5c037b38aeae9e98b30",
         "type": "github"
       },
       "original": {
         "owner": "danielnaab",
-        "ref": "v0.3.0",
+        "ref": "v0.5.0",
         "repo": "tuteur",
         "type": "github"
       }
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1767313136,
-        "narHash": "sha256-16KkgfdYqjaeRGBaYsNrhPRRENs0qzkQVUooNHtoy2w=",
+        "lastModified": 1796497007,
+        "narHash": "sha256-OLXAYm7X3o5DT6GcQrD/RzZ5EzR1gPrAja/KVTvVoYI=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "ac62194c3917d5f474c1a844b6fd6da2db95077d",
+        "rev": "3c1b4aef12b6d7161428c0a4caf721a9ebc69277",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
-        "ref": "nixos-25.05",
+        "ref": "nixos-26.05",
         "repo": "nixpkgs",
         "type": "github"
       }

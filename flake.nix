@@ -4,7 +4,7 @@
   # .patterns/knowledge-base-kit is a git submodule (tuteur, the input still named graft)
   inputs.self.submodules = true;
   inputs = {
-    graft.url = "github:danielnaab/tuteur/v0.3.0";
+    graft.url = "github:danielnaab/tuteur/v0.5.0";
     nixpkgs.follows = "graft/nixpkgs";
     # pot (since v3.2.1): with it, mkFlake builds packages.<system>.pot-kits, so the kit's own commands are this repo's kit
     # and CI runs them with pot (.github/workflows/pot.yml); pot-action's ci root takes the same pot

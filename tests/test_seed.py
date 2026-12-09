@@ -203,7 +203,8 @@ class SeedTest(unittest.TestCase):
                 proc = self.run_staged_hook(".patterns", names, lint=None)
                 self.assertNotEqual(0, proc.returncode, proc.stdout + proc.stderr)
                 self.assertIn("Linting: 4 file(s)", proc.stdout + proc.stderr)  # and README.md
-                self.assertIn(f"{bad}:1 MD022", proc.stdout + proc.stderr)
+                # markdownlint-cli2 0.21 (nixos-26.05) prints `FILE:1 error MD022`, older ones `FILE:1 MD022`
+                self.assertRegex(proc.stdout + proc.stderr, re.escape(f"{bad}:1 ") + r"(error )?MD022")
 
     def staged_lint_args(self, patterns, names=()):
         record = self.root / ".lint-args"
