@@ -38,7 +38,7 @@ on graft, or on tuteur v0.2.0 or earlier, takes tuteur v0.2.1 first: this releas
    ```sh
    git init -b main && git add -A
    nix run github:danielnaab/tuteur/v0.5.0 -- add https://github.com/danielnaab/knowledge-base-kit@v3.0.1
-   nix run github:danielnaab/tuteur/v0.5.0 -- add https://github.com/danielnaab/notebook-kit@v3.2.1
+   nix run github:danielnaab/tuteur/v0.5.0 -- add https://github.com/danielnaab/notebook-kit@v3.2.2
    git commit -m "Seed the workspace"   # Nix reads the patterns at the commits the repository records
    nix flake lock
    cp .patterns/notebook-kit/templates/*.md notebook/templates/
