@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **tuteur v0.6.1** (was v0.5.0), in the kit's flake and the seed's (`seed/common/flake.nix`): a new workspace
+  starts on it, past the weekly `tuteur-upgrade` job's failure whenever tuteur's own pin moved (tuteur v0.6.1's fix).
+  tuteur's nixpkgs is unchanged (nixos-26.05), so the kit's tools are too.
+- **knowledge-base-kit v3.0.3** (was v3.0.1), the kit's own pattern: its flake and docs only; `tuteur.nix`, the tools
+  and the check are unchanged.
+- **The adoption guide** names tuteur v0.6.1 and knowledge-base-kit v3.0.3.
+
+### Upgrading
+
+Nothing to change in a workspace: `pattern.nix` is unchanged. A workspace seeded from an earlier release moves its
+own tuteur pin with `nix run .#tuteur upgrade graft@v0.6.1` (tuteur's own Upgrading note for v0.6.1).
+
 ## v3.2.2 - 2026-12-09
 
 ### Changed
