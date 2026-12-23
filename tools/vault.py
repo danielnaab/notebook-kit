@@ -95,13 +95,26 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
+if yaml is not None:
+    class LenientLoader(yaml.SafeLoader):
+        """SafeLoader where an unquoted date that is no date (2026-02-30) stays a string: one invalid field."""
+
+    def _lenient_timestamp(loader, node):
+        try:
+            return loader.construct_yaml_timestamp(node)
+        except (ValueError, AttributeError):  # AttributeError: an explicit !!timestamp that is no timestamp
+            return loader.construct_scalar(node)
+
+    LenientLoader.add_constructor("tag:yaml.org,2002:timestamp", _lenient_timestamp)
+
+
 def frontmatter(text: str) -> tuple[dict | None, str]:
     """(metadata, body); metadata is None without a block and {} when it is not a mapping."""
     match = FRONTMATTER.match(text)
     if not match:
         return None, text
     try:
-        meta = yaml.safe_load(match.group(1))
+        meta = yaml.load(match.group(1), Loader=LenientLoader)
     except yaml.YAMLError:
         meta = {}
     return (meta if isinstance(meta, dict) else {}), text[match.end():]
@@ -235,11 +248,13 @@ H1 = re.compile(r"^# (.+?)\s*#*\s*$", re.M)
 
 
 def _title(meta: dict | None, path: Path, body: str = "") -> str:
-    """The note's `title`, else its first # heading, else its filename."""
+    """The note's `title` (a non-blank string), else its first # heading outside code and comments, else its
+    filename."""
     title = (meta or {}).get("title")
-    if title:
-        return str(title).strip()
-    heading = H1.search(body)
+    if isinstance(title, str) and title.strip():
+        return title.strip()
+    found = H1.search(masked(body))
+    heading = H1.match(body, found.start()) if found else None  # masked keeps offsets: the heading as written
     return heading.group(1).strip() if heading and "{{" not in heading.group(1) else path.stem
 
 

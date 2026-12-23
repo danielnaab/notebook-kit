@@ -14,7 +14,7 @@ Running it again after it finishes changes nothing. If it is interrupted, restor
 5. Moves .obsidian/ into notebook/, points its daily-note and template settings at the new folders, and
    re-anchors the .gitignore patterns for it.
 6. Writes notebook/.okfignore (templates/) first, and replaces unchanged v0.1 templates with the v0.2 ones.
-7. Generates every index.md.
+7. Generates every index.md, and the tasks folder's tasks.facts.json unless notebook-kit.yaml sets `tasks: false`.
 """
 
 from __future__ import annotations
@@ -27,6 +27,8 @@ import shutil
 import sys
 from pathlib import Path
 
+import index
+import kit_settings
 import move as mover
 import vault
 
@@ -96,6 +98,10 @@ class Converter:
     def run(self) -> None:
         if not (self.root / NOTEBOOK).is_dir():
             sys.exit(f"convert: no {NOTEBOOK}/ here; run from the workspace root")
+        try:
+            kit_settings.load(self.root)  # before anything moves: the last step reads it to write the tasks facts
+        except ValueError as error:
+            sys.exit(f"convert: {error}")
         # Which seeded folder READMEs hold only seed prose (by their v0.2 folder), before anything moves.
         self.seeded = {
             V02_FOLDERS[folder]: prose_digest((self.root / NOTEBOOK / folder / "README.md").read_text()) == expected
@@ -116,13 +122,10 @@ class Converter:
         self.add_types()
         self.obsidian()
         self.templates()
-        for rel, content in vault.expected_indexes(self.root).items():
-            if rel in self.protected:
-                continue
-            path = self.root / rel
-            if not path.is_file() or path.read_text(encoding="utf-8") != content:
-                path.write_text(content, encoding="utf-8")
-                self.log(f"wrote {rel}")
+        for rel, content in index.stale(self.root).items():
+            if rel not in self.protected:
+                index.write(self.root / rel, content)
+                self.log(f"{'wrote' if content is not None else 'removed'} {rel}")
 
     def flatten_sessions(self) -> None:
         folder = self.root / NOTEBOOK / "records/sessions"

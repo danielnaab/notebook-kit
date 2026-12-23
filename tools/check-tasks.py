@@ -1,7 +1,8 @@
 """Read-only validation of task records and their current-work index. No scheduling/actions.
 
 The tasks folder is `notebook/tasks` unless knowledge-base.yaml sets `rules.checks.tasks.path`. Its index.md is
-generated (`just index`); this check fails when it is missing or stale.
+generated (`just index`), and so is tasks.facts.json beside it: the records' metadata as a tasks/1 document
+(contracts/tasks-1.md) for other programs. This check fails when either is missing or stale.
 
 Exit 0 clean (or skipped), 1 errors, 2 a malformed notebook-kit.yaml (on stderr). --findings prints only the errors,
 one per line and sorted (`notebook/tasks/2026-11/x.md: invalid status`), with no summary and nothing when skipped.
@@ -10,7 +11,8 @@ from __future__ import annotations
 
 import argparse
 from datetime import date
-from pathlib import Path
+import json
+from pathlib import Path, PurePosixPath
 import re
 import sys
 from urllib.parse import unquote
@@ -27,9 +29,11 @@ REQUIRED = {"type", "description", "status", "created", "updated", "owner", "pro
 DEFAULT_TASKS_PATH = "notebook/tasks"
 RECORD = re.compile(r"^(\d{4}-\d{2})/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.md|/README\.md)$")
 LINK = re.compile(r"\[[^\]\n]*\]\(([^\s)]+)\)")
+FACTS = "tasks.facts.json"
+UNREADABLE = "missing/invalid frontmatter or duplicate metadata keys"
 
 
-class UniqueLoader(yaml.SafeLoader):
+class UniqueLoader(vault.LenientLoader):
     pass
 
 
@@ -77,14 +81,118 @@ def prose(text):
 
 
 def tasks_path(root: Path) -> str:
-    """Repository-relative tasks folder from knowledge-base.yaml, else the default."""
-    config = root / "knowledge-base.yaml"
-    if config.is_file():
-        data = yaml.safe_load(config.read_text()) or {}
-        value = (((data.get("rules") or {}).get("checks") or {}).get("tasks") or {}).get("path")
-        if isinstance(value, str) and value.strip("/"):
-            return value.strip("/")
-    return DEFAULT_TASKS_PATH
+    """Repository-relative tasks folder from knowledge-base.yaml, else the default (the index's own reading)."""
+    return vault.tasks_path(root)
+
+
+def safe(root, path):
+    return not any(p.is_symlink() for p in [path, *path.parents] if p.is_relative_to(root))
+
+
+def scan(root: Path):
+    """The tasks folder's Markdown files in walk order, generated listings left out, as (path, rel, problem, meta,
+    body, text): problem is None for a readable record, else why it was not read. None when the folder is missing."""
+    folder = root / tasks_path(root)
+    if not folder.is_dir() or not safe(root, folder):
+        return None
+    candidates = list(folder.rglob("*.md"))
+    record_paths = {p for p in candidates if RECORD.fullmatch(p.relative_to(folder).as_posix())}
+    artifact_folders = {p.parent for p in record_paths if p.name == "README.md"}
+    items = []
+    for path in candidates:
+        rel = path.relative_to(root).as_posix()
+        if path.name in vault.RESERVED:
+            continue  # generated listings (index.md) and logs are not task records
+        if path not in record_paths:
+            if not any(path.is_relative_to(p) for p in artifact_folders):
+                items.append((path, rel, "unsupported task path (use creation-month/task-name.md)", None, None, None))
+            continue
+        if not safe(root, path) or not path.resolve().is_relative_to(folder.resolve()):
+            items.append((path, rel, "task symlinks are not allowed", None, None, None))
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+            meta, body = frontmatter(text)
+        except (ValueError, TypeError, yaml.YAMLError, UnicodeError):
+            items.append((path, rel, UNREADABLE, None, None, None))
+            continue
+        items.append((path, rel, None, meta, body, text))
+    return items
+
+
+def _string(value):
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def _strings(value):
+    """A list's nonempty strings (a lone string is a one-item list); check-tasks still reports the record."""
+    return [v for v in (value if isinstance(value, list) else [value]) if isinstance(v, str) and v.strip()]
+
+
+def _date(value):
+    try:
+        return as_date(value).isoformat()
+    except (ValueError, TypeError):
+        return None
+
+
+def document(root: Path, items) -> dict:
+    """The tasks/1 document (contracts/tasks-1.md) for scan()'s items."""
+    tasks = []
+    for path, rel, problem, meta, body, _ in items:
+        if problem is not None:
+            continue
+        status = meta.get("status")
+        status = status if isinstance(status, str) and status in STATUSES else None
+        task = {"id": rel, "path": rel, "title": vault._title(meta, path, body), "status": status,
+                "priority": meta.get("priority") if meta.get("priority") in ("high", "normal", "low") else None}
+        task |= {key: _string(meta.get(key)) for key in ("description", "owner", "project")}
+        task |= {key: _strings(meta.get(key, [])) for key in ("contexts", "blocked_by")}
+        task |= {key: _date(meta.get(key)) for key in ("created", "updated", "due", "review_on", "completed")}
+        task["active"] = status in ACTIVE
+        dates = [d for d in (task["review_on"], task["due"]) if d]
+        task["surface_on"] = min(dates) if task["active"] and dates else None
+        tasks.append(task)
+    statuses = {task["id"]: task["status"] for task in tasks}
+    for task in tasks:
+        task["blockers_open"] = [dep for dep in task["blocked_by"] if statuses.get(dep) not in ("completed", "canceled")
+                                 ] if task["active"] else []
+    skipped = [{"path": rel, "reason": problem} for _, rel, problem, *_ in items if problem == UNREADABLE]
+    return {"contract": "tasks/1", "producer": {"tool": "notebook-kit", "version": version()},
+            "tasks_path": PurePosixPath(tasks_path(root)).as_posix(), "tasks": sorted(tasks, key=lambda t: t["path"]),
+            "skipped": sorted(skipped, key=lambda s: s["path"])}
+
+
+def facts(root: Path) -> dict | None:
+    """The tasks/1 document of root's task records; None when the tasks folder is missing or a symlink."""
+    root = root.resolve()
+    items = scan(root)
+    return None if items is None else document(root, items)
+
+
+def render(doc: dict) -> str:
+    return json.dumps(doc, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+
+
+def facts_current(path: Path, doc: dict) -> bool:
+    """Whether path holds render(doc), ignoring its producer: a kit upgrade alone does not make it stale."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    try:
+        text = path.read_text(encoding="utf-8")
+        producer = json.loads(text).get("producer")
+    except (ValueError, AttributeError, UnicodeError, RecursionError):
+        return False
+    valid = isinstance(producer, dict) and set(producer) == {"tool", "version"} and producer["tool"] == "notebook-kit" \
+        and isinstance(producer["version"], str)
+    return valid and text == render({**doc, "producer": producer})
+
+
+def version() -> str:
+    """The kit's version: the first released heading in its CHANGELOG.md."""
+    changelog = Path(__file__).resolve().parents[1] / "CHANGELOG.md"
+    match = re.search(r"^## v(\d+\.\d+\.\d+)\b", changelog.read_text(), re.M) if changelog.is_file() else None
+    return match.group(1) if match else "unknown"
 
 
 def validate(root: Path) -> list[str]:
@@ -96,29 +204,12 @@ def validate(root: Path) -> list[str]:
     def error(path, message):
         errors.append(f"{path}: {message}")
 
-    def safe(path):
-        return not any(p.is_symlink() for p in [path, *path.parents] if p.is_relative_to(root))
-
-    if not folder.is_dir() or not safe(folder):
+    items = scan(root)
+    if items is None:
         return [f"{tasks_rel}: missing directory or symlink"]
-    candidates = list(folder.rglob("*.md"))
-    record_paths = {p for p in candidates if RECORD.fullmatch(p.relative_to(folder).as_posix())}
-    artifact_folders = {p.parent for p in record_paths if p.name == "README.md"}
-    for path in candidates:
-        rel = path.relative_to(root).as_posix()
-        if path.name in vault.RESERVED:
-            continue  # generated listings (index.md) and logs are not task records
-        if path not in record_paths:
-            if not any(path.is_relative_to(p) for p in artifact_folders):
-                error(rel, "unsupported task path (use creation-month/task-name.md)")
-            continue
-        if not safe(path) or not path.resolve().is_relative_to(folder.resolve()):
-            error(rel, "task symlinks are not allowed")
-            continue
-        try:
-            meta, body = frontmatter(path.read_text())
-        except (ValueError, TypeError, yaml.YAMLError, UnicodeError):
-            error(rel, "missing/invalid frontmatter or duplicate metadata keys")
+    for path, rel, problem, meta, body, raw in items:
+        if problem is not None:
+            error(rel, problem)
             continue
         records[rel], bodies[rel] = meta, body
         for key in sorted(REQUIRED):
@@ -168,7 +259,7 @@ def validate(root: Path) -> list[str]:
             if key == "blocked_by":
                 dependencies[rel] = value
         text = prose(body)
-        if "{{" in path.read_text():
+        if "{{" in raw:
             error(rel, "unresolved template placeholder")
         if not re.search(r"^# \S", text, re.M):
             error(rel, "missing task title")
@@ -220,10 +311,16 @@ def validate(root: Path) -> list[str]:
         visit(rel)
     index = folder / vault.INDEX
     index_rel = index.relative_to(root).as_posix()
-    if not index.is_file() or not safe(index):
-        return errors + [f"{index_rel}: missing index or symlink (run just index)"]
-    if index.read_text() != vault.task_index(folder):
+    if not index.is_file() or not safe(root, index):
+        errors.append(f"{index_rel}: missing index or symlink (run just index)")
+    elif index.read_text() != vault.task_index(folder):
         error(index_rel, "index is stale: run just index")
+    facts_file = folder / FACTS
+    facts_rel = facts_file.relative_to(root).as_posix()
+    if not facts_file.is_file() or not safe(root, facts_file):
+        errors.append(f"{facts_rel}: missing tasks facts or symlink (run just index)")
+    elif not facts_current(facts_file, document(root, items)):
+        error(facts_rel, "tasks facts are stale: run just index")
     return errors
 
 

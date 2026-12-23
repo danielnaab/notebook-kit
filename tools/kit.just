@@ -66,7 +66,7 @@ check-templates *args:
 check-obsidian *args:
     {{replace(kit_run, "{}", "check-obsidian")}} "$@"
 
-# Regenerate the vault's index.md listings from note frontmatter (--check: report stale ones)
+# Regenerate the vault's index.md listings and the tasks folder's tasks.facts.json from note frontmatter (--check: report stale ones)
 [group('notes')]
 [positional-arguments]
 index *args:

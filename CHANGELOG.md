@@ -1,5 +1,50 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`tasks.facts.json`**, a generated file in the tasks folder (`notebook/tasks/tasks.facts.json` unless
+  `knowledge-base.yaml` sets `rules.checks.tasks.path`): every task record's metadata as JSON, with the derived
+  `active`, `surface_on` and `blockers_open`, under the `tasks/1` contract
+  ([contracts/tasks-1.md](contracts/tasks-1.md)). Other programs (a dashboard of tasks whose review or due date has
+  arrived, an agent) read it instead of the kit's frontmatter. `just index` writes it from the same parsed records
+  the validator reads. It has no timestamp and is sorted, so regenerating an unchanged workspace changes nothing;
+  the kit's version in `producer.version` does not count, so a new kit release alone does not make it stale.
+  A list field with some invalid entries (`blocked_by: [a valid id, ""]`, or a lone string) keeps its valid strings
+  in the file, so a blocked task still shows its blockers; `check-tasks` still reports the record.
+- **A new check:** `check-tasks` (so `just check` and the flake's task check) fails when `tasks.facts.json` is
+  missing or stale, with `run just index`; `just index --check` reports it too. A workspace with `tasks: false` in
+  `notebook-kit.yaml` gets no file and no failure.
+- The seed ships an empty `notebook/tasks/tasks.facts.json`; with `tasks: false`, `just index` removes it (and
+  `just index --check` reports it as `to remove`). `just index` replaces a symlinked `tasks.facts.json` with the
+  file instead of writing through the link.
+- `docs/tasks.md`, `docs/layout.md`, `docs/conformance.md` and `docs/adoption.md` describe the file.
+
+### Fixed
+
+- An unquoted impossible date in a task's frontmatter (`due: 2026-02-30`) no longer crashes `just index`: the
+  index lists the task, and `check-tasks` reports it as `due must be a YYYY-MM-DD date` instead of unreadable
+  frontmatter. The same reading applies to every field of every note's frontmatter: an impossible unquoted date in a text field
+  (`description: 2026-02-30`), which used to fail the whole record, is now that text.
+- **Titles in indexes:** a note's title is its frontmatter `title` only when that is a non-blank string, else its
+  first `# ` heading outside code blocks and HTML comments, else its file name. A blank or non-string `title`
+  (`title: [a, b]`) and a `# ` line inside a code fence or comment no longer become the title. An index this
+  changes is stale until `just index` (Upgrading step 2).
+
+### Upgrading
+
+1. Take the release with `just upgrade` (or the weekly upgrade).
+2. Run `just index`. Check that `tasks.facts.json` appeared in the tasks folder (`notebook/tasks/`, or the folder
+   `rules.checks.tasks.path` names).
+3. Commit it with the index, and commit it again whenever `just index` changes it: the flake's task check reads
+   only files git tracks, so it fails with `missing tasks facts` until the file is added. Do not edit it by hand.
+   `check-tasks` reads only `.md` files in the tasks folder, so it is not taken for a task record.
+4. Done when `just check` passes.
+
+A workspace with `tasks: false` in `notebook-kit.yaml` has no file to commit: if one is there (seeded), `just index`
+removes it; commit the removal.
+
 ## v3.2.3 - 2026-12-11
 
 ### Changed

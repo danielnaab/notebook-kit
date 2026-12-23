@@ -37,7 +37,7 @@ let
       "Report how the vault's shared Obsidian settings and plugins differ from the kit's" false ];
     upgrade-obsidian = [ "upgrade-obsidian.py"
       "Merge the kit's seeded Obsidian settings into the vault, keeping local changes (Obsidian closed)" false ];
-    nb-index = [ "index.py" "Generate the vault's index.md listings from note frontmatter (--check: report stale ones)" true ];
+    nb-index = [ "index.py" "Generate the vault's index.md listings and the tasks folder's tasks.facts.json from note frontmatter (--check: report stale ones)" true ];
     nb-move = [ "move.py" "Move a note or folder and rewrite the links to and from it" true ];
     nb-names = [ "names.py" "Name notes by their titles, rewriting the links to them (--fix; default: report)" true ];
     nb-fix-links = [ "fix-links.py"
@@ -104,7 +104,7 @@ let
       check-tasks = { run = "check-tasks"; description = "Validate current task records and their index"; };
       check-templates = { run = "check-templates"; description = "Report how note templates differ from the kit's canonical copies (--strict: fail on drift)"; };
       check-obsidian = { run = "check-obsidian"; description = "Report how the vault's shared Obsidian settings differ from the kit's (--strict: fail on drift)"; };
-      index = { run = "nb-index"; description = "Regenerate the vault's index.md listings from note frontmatter (--check: report stale ones)"; };
+      index = { run = "nb-index"; description = "Regenerate the vault's index.md listings and the tasks folder's tasks.facts.json from note frontmatter (--check: report stale ones)"; };
       move = { run = "nb-move"; description = "Move a note or folder and rewrite the links to and from it (paths from the repository root; --dry-run)"; };
       names = { run = "nb-names"; description = "Report notes not named by their titles, or repeating the name; --fix renames them and rewrites links"; };
       upgrade-obsidian = { run = "upgrade-obsidian"; description = "Merge the kit's Obsidian settings into the vault, keeping local changes (quit Obsidian first)"; };

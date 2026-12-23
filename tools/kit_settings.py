@@ -3,7 +3,8 @@
 A workspace keeps its notebook-kit settings in `notebook-kit.yaml` at its top (docs/adoption.md#workspace-settings),
 read when a tool runs. Every key is optional, and an absent file means the defaults:
 
-    tasks: false          # the workspace keeps no task records: check-tasks (and the flake's task check) skip
+    tasks: false          # the workspace keeps no task records: check-tasks (and the flake's task check) skip, and
+                          # just index writes no tasks.facts.json (it removes one)
     people: wiki/people   # the vault folder of people notes, which fix-links resolves [[@Name]] against
     obsidian:             # deliberate deviations from the kit's seeded Obsidian settings (docs/obsidian.md)
       settings: {...}

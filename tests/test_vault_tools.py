@@ -91,6 +91,146 @@ class IndexTest(VaultTestCase):
             self.assertEqual([], json.loads(proc.stdout)["violations"], module)
 
 
+class TasksFactsTest(VaultTestCase):
+    """index.py writes the tasks folder's tasks.facts.json (contracts/tasks-1.md) beside its index."""
+
+    FACTS = "notebook/tasks/tasks.facts.json"
+
+    def setUp(self):
+        super().setUp()
+        self.write("notebook/tasks/2026-11/b.md", "---\ntype: Task\nstatus: ready\nreview_on: 2026-12-01\n---\n# B\n")
+        self.write("notebook/tasks/2026-11/a.md", "---\ntype: Task\nstatus: completed\n---\n# A\n")
+
+    def test_index_writes_the_facts_and_a_second_run_writes_nothing(self):
+        proc = self.tool("index.py")
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertIn(f"written: {self.FACTS}", proc.stdout)
+        text = self.read(self.FACTS)
+        doc = json.loads(text)
+        self.assertEqual("tasks/1", doc["contract"])
+        self.assertEqual("notebook/tasks", doc["tasks_path"])
+        self.assertEqual(["notebook/tasks/2026-11/a.md", "notebook/tasks/2026-11/b.md"],
+                         [task["path"] for task in doc["tasks"]])
+        self.assertEqual([False, True], [task["active"] for task in doc["tasks"]])
+        self.assertEqual("2026-12-01", doc["tasks"][1]["surface_on"])
+        self.assertEqual(json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n", text, "sorted keys, two-space indent")
+        from test_tasks_facts import SCHEMA, problems  # noqa: PLC0415 (the schema's validator, on the bytes written)
+        self.assertEqual([], problems(doc, SCHEMA))
+        again = self.tool("index.py")
+        self.assertIn("Indexes: 0 written.", again.stdout)
+        self.assertEqual(text, self.read(self.FACTS))
+        self.assertEqual(0, self.tool("index.py", "--check").returncode)
+
+    def test_a_symlinked_facts_file_is_replaced_not_written_through(self):
+        outside = self.root / "outside.json"
+        outside.write_text("{}\n")
+        (self.root / self.FACTS).symlink_to(outside)
+        self.assertEqual(0, self.tool("index.py").returncode)
+        self.assertFalse((self.root / self.FACTS).is_symlink())
+        self.assertEqual("{}\n", outside.read_text())
+        self.assertEqual(0, self.tool("index.py", "--check").returncode)
+
+    def test_check_reports_missing_and_stale_facts(self):
+        self.tool("index.py")
+        (self.root / self.FACTS).unlink()
+        proc = self.tool("index.py", "--check")
+        self.assertEqual(1, proc.returncode, proc.stdout)
+        self.assertEqual(f"stale or missing: {self.FACTS}\nIndexes: 1 stale or missing.\n", proc.stdout)
+        self.assertIn("Run `just index`", proc.stderr)
+        self.assertFalse((self.root / self.FACTS).exists(), "--check writes nothing")
+        self.tool("index.py")
+        self.write("notebook/tasks/2026-11/b.md", "---\ntype: Task\nstatus: waiting\n---\n# B\n")
+        proc = self.tool("index.py", "--check")
+        self.assertEqual(1, proc.returncode, proc.stdout)
+        self.assertIn(f"stale or missing: {self.FACTS}", proc.stdout)
+
+    def test_a_new_producer_alone_is_not_stale(self):
+        self.tool("index.py")
+        doc = json.loads(self.read(self.FACTS))
+        doc["producer"]["version"] = "0.0.1"
+        self.write(self.FACTS, json.dumps(doc, indent=2, sort_keys=True) + "\n")
+        self.assertEqual(0, self.tool("index.py", "--check").returncode)
+
+    def test_no_task_records_no_facts(self):
+        self.write("notebook-kit.yaml", "tasks: false\n")
+        self.assertEqual(0, self.tool("index.py").returncode)
+        self.assertFalse((self.root / self.FACTS).exists())
+        self.assertTrue((self.root / "notebook/tasks/index.md").is_file(), "the index is still the folder's")
+        self.assertEqual(0, self.tool("index.py", "--check").returncode)
+
+    def test_tasks_false_removes_a_seeded_facts_file(self):
+        self.tool("index.py")
+        self.write("notebook-kit.yaml", "tasks: false\n")
+        proc = self.tool("index.py", "--check")
+        self.assertEqual((1, f"to remove: {self.FACTS}\nIndexes: 0 stale or missing. 1 to remove.\n"), (proc.returncode, proc.stdout))
+        self.assertTrue((self.root / self.FACTS).exists(), "--check removes nothing")
+        proc = self.tool("index.py")
+        self.assertIn(f"removed: {self.FACTS}", proc.stdout)
+        self.assertFalse((self.root / self.FACTS).exists())
+        self.assertEqual(0, self.tool("index.py", "--check").returncode)
+
+    def test_tasks_false_never_removes_through_a_symlinked_folder(self):
+        outside = self.root / "outside"
+        (self.root / "notebook/tasks").rename(outside)
+        (self.root / "notebook/tasks").symlink_to(outside, target_is_directory=True)
+        (outside / "tasks.facts.json").write_text("{}\n")
+        self.write("notebook-kit.yaml", "tasks: false\n")
+        self.tool("index.py")
+        self.assertTrue((outside / "tasks.facts.json").is_file())
+
+    def test_tasks_false_never_removes_outside_the_root(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        outside = Path(tmp.name).resolve()
+        (outside / "tasks.facts.json").write_text("{}\n")
+        self.write("notebook-kit.yaml", "tasks: false\n")
+        rel = "../" * len(self.root.resolve().parts[1:]) + outside.as_posix().lstrip("/")  # a tasks path that leaves the root
+        (self.root / "knowledge-base.yaml").write_text(KB_YAML + f"    tasks:\n      path: {rel}\n")
+        self.tool("index.py")
+        self.assertTrue((outside / "tasks.facts.json").is_file())
+
+    def test_a_symlink_to_current_facts_is_still_replaced(self):
+        self.tool("index.py")
+        outside = self.root / "outside.json"
+        (self.root / self.FACTS).rename(outside)
+        (self.root / self.FACTS).symlink_to(outside)
+        self.assertEqual(1, self.tool("index.py", "--check").returncode)
+        self.tool("index.py")
+        self.assertFalse((self.root / self.FACTS).is_symlink())
+        self.assertEqual(0, self.tool("index.py", "--check").returncode)
+
+    def test_a_tasks_rule_that_is_not_a_mapping_is_the_default_path(self):
+        (self.root / "knowledge-base.yaml").write_text(KB_YAML + "    tasks: true\n")
+        proc = self.tool("index.py")
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertIn(f"written: {self.FACTS}", proc.stdout)
+
+    def test_an_invalid_producer_is_stale(self):
+        self.tool("index.py")
+        doc = json.loads(self.read(self.FACTS))
+        doc["producer"] = {}
+        self.write(self.FACTS, json.dumps(doc, indent=2, sort_keys=True) + "\n")
+        self.assertEqual(1, self.tool("index.py", "--check").returncode)
+
+    def test_a_custom_tasks_path(self):
+        (self.root / "knowledge-base.yaml").write_text(KB_YAML + "    tasks:\n      path: work/tasks\n")
+        self.write("work/tasks/2026-11/t.md", "---\ntype: Task\nstatus: ready\n---\n# T\n")
+        proc = self.tool("index.py")
+        self.assertIn("written: work/tasks/tasks.facts.json", proc.stdout)
+        doc = json.loads(self.read("work/tasks/tasks.facts.json"))
+        self.assertEqual("work/tasks", doc["tasks_path"])
+        self.assertEqual(["work/tasks/2026-11/t.md"], [task["path"] for task in doc["tasks"]])
+        self.assertFalse((self.root / self.FACTS).exists())
+
+    def test_malformed_settings_exit_2(self):
+        self.write("notebook-kit.yaml", "tasks: maybe\n")
+        for args in ((), ("--check",)):
+            proc = self.tool("index.py", *args)
+            self.assertEqual(2, proc.returncode, proc.stdout)
+            self.assertTrue(proc.stderr.startswith("nb-index: notebook-kit.yaml: "), proc.stderr)
+        self.assertFalse((self.root / "notebook/tasks/index.md").exists(), "nothing is written")
+
+
 class MoveTest(VaultTestCase):
     def setUp(self):
         super().setUp()
@@ -169,8 +309,20 @@ class ConvertTest(VaultTestCase):
         self.assertNotIn("by hand: notebook/records/daily/README.md", proc.stdout, "unchanged seed READMEs go silently")
         self.assertIn("add a one-line `description`", proc.stdout)
         self.assertEqual(0, self.tool("index.py", "--check").returncode)
+        self.assertIn("done: wrote notebook/tasks/tasks.facts.json", proc.stdout)
         again = self.tool("convert.py")
         self.assertIn("Converted: 0 steps done", again.stdout)
+
+    def test_convert_honours_tasks_false_and_refuses_malformed_settings(self):
+        self.write("notebook-kit.yaml", "tasks: maybe\n")
+        proc = self.tool("convert.py")
+        self.assertNotEqual(0, proc.returncode)
+        self.assertIn("convert: notebook-kit.yaml: ", proc.stderr)
+        self.assertTrue((self.root / "notebook/daily/README.md").is_file(), "nothing moved")
+        self.write("notebook-kit.yaml", "tasks: false\n")
+        self.assertEqual(0, self.tool("convert.py").returncode)
+        self.assertFalse((self.root / "notebook/tasks/tasks.facts.json").exists())
+        self.assertEqual(0, self.tool("index.py", "--check").returncode)
 
 
 if __name__ == "__main__":

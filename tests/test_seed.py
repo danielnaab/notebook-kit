@@ -4,6 +4,7 @@ Fixtures are synthetic. The patterns (git submodules in a real workspace) are si
 directories and its own grafted knowledge-base-kit, so no network is needed. Its checker comes from KBI_SRC (skipped if unset).
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -138,6 +139,15 @@ class SeedTest(unittest.TestCase):
             self.skipTest("KBI_SRC not set")
         proc = self.run_tool(str(KIT / "tools/index.py"), "--root", str(self.root), "--check", env={"KBI_SRC": kbi})
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+
+    def test_tasks_facts_are_seeded_and_current(self):
+        # the seed's tasks.facts.json is what the tool generates (contracts/tasks-1.md), apart from its producer
+        spec = importlib.util.spec_from_file_location("check_tasks", KIT / "tools/check-tasks.py")
+        checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checker)
+        seeded = KIT / "seed/common/notebook/tasks" / checker.FACTS
+        self.assertTrue(checker.facts_current(seeded, checker.facts(self.root)), "regenerate it with index.py")
+        self.assertTrue((self.root / "notebook/tasks" / checker.FACTS).is_file())
 
     def test_vault_settings_live_in_the_vault(self):
         self.assertFalse((self.root / ".obsidian").exists())
