@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`tasks.facts.json`**, a generated file in the tasks folder (`notebook/tasks/tasks.facts.json` unless
+  `knowledge-base.yaml` sets `rules.checks.tasks.path`): every task record's metadata as JSON, with the derived
+  `active`, `surface_on` and `blockers_open`, under the `tasks/1` contract
+  ([contracts/tasks-1.md](contracts/tasks-1.md)). Other programs (a dashboard of tasks whose review or due date has
+  arrived, an agent) read it instead of the kit's frontmatter. `just index` writes it from the same parsed records
+  the validator reads. It has no timestamp and is sorted, so regenerating an unchanged workspace changes nothing;
+  the kit's version in `producer.version` does not count, so a new kit release alone does not make it stale.
+- **A new check:** `check-tasks` (so `just check` and the flake's task check) fails when `tasks.facts.json` is
+  missing or stale, with `run just index`; `just index --check` reports it too. A workspace with `tasks: false` in
+  `notebook-kit.yaml` gets no file and no failure.
+- The seed ships an empty `notebook/tasks/tasks.facts.json`.
+- `docs/tasks.md` and `docs/layout.md` describe the file. `just index` replaces a symlinked
+  `tasks.facts.json` with the file instead of writing through the link.
+
+### Upgrading
+
+1. Take the release with `just upgrade` (or the weekly upgrade).
+2. Run `just index`. Check that `tasks.facts.json` appeared in the tasks folder (`notebook/tasks/`, or the folder
+   `rules.checks.tasks.path` names).
+3. Commit it with the index, and commit it again whenever `just index` changes it. Do not edit it by hand.
+   `check-tasks` reads only `.md` files in the tasks folder, so it is not taken for a task record.
+4. Done when `just check` passes.
+
+A workspace with `tasks: false` in `notebook-kit.yaml` does nothing.
+
 ## v3.2.3 - 2026-12-11
 
 ### Changed

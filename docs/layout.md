@@ -77,7 +77,8 @@ Every note in the bundle is OKF frontmatter plus a Markdown body.
   vault root's `index.md` declares `okf_version`. `README.md` has no special meaning inside the vault.
 - `just index` generates them from note frontmatter (`title`, else the first `#` heading, else the filename,
   and `description`); `--check` reports stale ones. `tasks/index.md` lists active tasks by status, and the task
-  check fails when it is stale.
+  check fails when it is stale. It also writes `tasks/tasks.facts.json`, the task records for other programs
+  ([tasks/1](../contracts/tasks-1.md)), checked the same way.
 
 ## Templates
 
