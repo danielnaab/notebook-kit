@@ -228,7 +228,7 @@ The outcome is verified within authorization.
         self.assertEqual(["notebook/tasks/tasks.facts.json: tasks facts are stale: run just index"],
                          self.errors(regenerate=False))
         self.assertEqual([], self.errors())
-        for text in ["not json", "[]", '{"producer": "x"}']:
+        for text in ["not json", "[]", '{"producer": "x"}']:  # and producers that are not exactly the kit's below
             with self.subTest(text=text):
                 (self.folder / checker.FACTS).write_text(text)
                 self.assertIn("notebook/tasks/tasks.facts.json: tasks facts are stale: run just index",
