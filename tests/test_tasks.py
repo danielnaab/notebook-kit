@@ -1,6 +1,7 @@
 """Regression tests for the read-only task checker; fixtures contain no real work data."""
 from datetime import date
 import importlib.util
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -59,10 +60,11 @@ The outcome is verified within authorization.
         return path
 
     def index(self):
-        """Regenerate the index, as just index does."""
+        """Regenerate the index and the tasks facts, as just index does."""
         folder = self.root / checker.tasks_path(self.root)
         if folder.is_dir():
             (folder / "index.md").write_text(checker.vault.task_index(folder))
+            (folder / checker.FACTS).write_text(checker.render(checker.facts(self.root)))
 
     def errors(self, regenerate=True):
         if regenerate:
@@ -199,6 +201,161 @@ The outcome is verified within authorization.
         self.assertEqual([], self.errors())
         (self.folder / "index.md").unlink()
         self.assertTrue(any("missing index" in e for e in self.errors(regenerate=False)))
+
+    # tasks.facts.json: the tasks/1 document (contracts/tasks-1.md)
+
+    def task(self, name="example.md"):
+        return next(t for t in checker.facts(self.root)["tasks"] if t["path"] == f"notebook/tasks/2026-11/{name}")
+
+    def test_facts_missing_fails(self):
+        (self.folder / checker.FACTS).unlink()
+        self.assertEqual(["notebook/tasks/tasks.facts.json: missing tasks facts or symlink (run just index)"],
+                         self.errors(regenerate=False))
+        (self.folder / "index.md").unlink()
+        self.assertEqual(2, sum("run just index" in e for e in self.errors(regenerate=False)), "both are reported")
+
+    def test_facts_symlink_fails(self):
+        outside = self.root / "outside.json"
+        outside.write_text((self.folder / checker.FACTS).read_text())
+        (self.folder / checker.FACTS).unlink()
+        (self.folder / checker.FACTS).symlink_to(outside)
+        self.assertIn("notebook/tasks/tasks.facts.json: missing tasks facts or symlink (run just index)",
+                      self.errors(regenerate=False))
+
+    def test_facts_stale_fails(self):
+        self.write("other.md", meta={**self.meta, "status": "ready"})
+        (self.folder / "index.md").write_text(checker.vault.task_index(self.folder))
+        self.assertEqual(["notebook/tasks/tasks.facts.json: tasks facts are stale: run just index"],
+                         self.errors(regenerate=False))
+        self.assertEqual([], self.errors())
+        for text in ["not json", "[]", '{"producer": "x"}']:
+            with self.subTest(text=text):
+                (self.folder / checker.FACTS).write_text(text)
+                self.assertIn("notebook/tasks/tasks.facts.json: tasks facts are stale: run just index",
+                              self.errors(regenerate=False))
+
+    def test_facts_producer_version_alone_is_not_stale(self):
+        path = self.folder / checker.FACTS
+        doc = json.loads(path.read_text())
+        doc["producer"]["version"] = "0.0.1"
+        path.write_text(checker.render(doc))
+        self.assertEqual([], self.errors(regenerate=False))
+        doc["tasks_path"] = "elsewhere"
+        path.write_text(checker.render(doc))
+        self.assertTrue(self.errors(regenerate=False))
+
+    def test_facts_are_deterministic(self):
+        self.write("b.md", meta={**self.meta, "status": "ready", "title": "Café ünïcode"})
+        self.write("a.md", meta={**self.meta, "status": "later"})
+        first = checker.render(checker.facts(self.root))
+        self.assertEqual(first, checker.render(checker.facts(self.root)))
+        self.assertTrue(first.endswith("}\n"))
+        self.assertIn("Café ünïcode", first)
+        doc = json.loads(first)
+        self.assertEqual(["contract", "producer", "skipped", "tasks", "tasks_path"], list(doc))
+        self.assertEqual(sorted(t["path"] for t in doc["tasks"]), [t["path"] for t in doc["tasks"]])
+        self.assertEqual({"tool": "notebook-kit", "version": checker.version()}, doc["producer"])
+        self.assertRegex(checker.version(), r"^\d+\.\d+\.\d+$")
+
+    def test_facts_fields(self):
+        self.write(meta={**self.meta, "priority": "high", "due": "2026-12-01", "review_on": date(2026, 11, 20)})
+        self.assertEqual({
+            "id": "notebook/tasks/2026-11/example.md", "path": "notebook/tasks/2026-11/example.md",
+            "title": "Example task", "description": "An example task.", "status": "waiting", "owner": "assistant",
+            "project": "workspace", "priority": "high", "contexts": ["notebook"], "created": "2026-11-04",
+            "updated": "2026-11-04", "due": "2026-12-01", "review_on": "2026-11-20", "completed": None,
+            "blocked_by": [], "active": True, "surface_on": "2026-11-20", "blockers_open": [],
+        }, self.task())
+
+    def test_facts_title_fallbacks(self):
+        self.write(meta={**self.meta, "title": "From frontmatter"})
+        self.assertEqual("From frontmatter", self.task()["title"])
+        self.write(body="No heading here.\n")
+        self.assertEqual("example", self.task()["title"])
+
+    def test_facts_active_per_status(self):
+        for status, active in [("ready", True), ("in-progress", True), ("waiting", True), ("later", True),
+                               ("completed", False), ("canceled", False), ("draft", False)]:
+            with self.subTest(status=status):
+                self.write(meta={**self.meta, "status": status})
+                self.assertEqual(active, self.task()["active"])
+                self.assertEqual(None if status == "draft" else status, self.task()["status"])
+
+    def test_facts_surface_on(self):
+        for extra, status, expected in [
+            ({"due": "2026-12-01", "review_on": "2026-11-20"}, "ready", "2026-11-20"),
+            ({"due": "2026-11-10", "review_on": "2026-11-20"}, "ready", "2026-11-10"),
+            ({"due": "2026-12-01"}, "later", "2026-12-01"),
+            ({"review_on": "2026-11-20"}, "waiting", "2026-11-20"),
+            ({}, "ready", None),
+            ({"due": "not a date"}, "ready", None),
+            ({"due": "2026-12-01", "review_on": "2026-11-20"}, "canceled", None),
+            ({"due": "2026-12-01", "review_on": "2026-11-20", "completed": "2026-11-04"}, "completed", None),
+        ]:
+            with self.subTest(extra=extra, status=status):
+                self.write(meta={**self.meta, "status": status, **extra})
+                self.assertEqual(expected, self.task()["surface_on"])
+
+    def test_facts_blockers_open(self):
+        base = "notebook/tasks/2026-11/"
+        self.write("done.md", meta={**self.meta, "status": "completed", "completed": "2026-11-04"})
+        self.write("dropped.md", meta={**self.meta, "status": "canceled"})
+        self.write("open.md", meta={**self.meta, "status": "ready"})
+        blockers = [base + "open.md", base + "done.md", base + "missing.md", base + "dropped.md"]
+        self.write(meta={**self.meta, "blocked_by": blockers})
+        self.assertEqual(blockers, self.task()["blocked_by"])
+        self.assertEqual([base + "open.md", base + "missing.md"], self.task()["blockers_open"])
+        self.write(meta={**self.meta, "status": "canceled", "blocked_by": blockers})
+        self.assertEqual(blockers, self.task()["blocked_by"])
+        self.assertEqual([], self.task()["blockers_open"], "an inactive task has no open blockers")
+
+    def test_facts_invalid_values_become_null(self):
+        self.write(meta={**self.meta, "description": " ", "owner": 3, "project": ["x"], "priority": "urgent",
+                         "status": ["waiting"], "contexts": "notebook", "blocked_by": [False], "created": "2026-11-99",
+                         "updated": 20261104, "due": "tomorrow", "review_on": False, "completed": "2026-11-04T12:00:00"})
+        task = self.task()
+        for key in ["description", "owner", "project", "priority", "status", "created", "updated", "due",
+                    "review_on", "completed", "surface_on"]:
+            self.assertIsNone(task[key], key)
+        self.assertEqual(([], [], [], False), (task["contexts"], task["blocked_by"], task["blockers_open"], task["active"]))
+        meta = {k: v for k, v in self.meta.items() if k not in ("description", "owner", "contexts", "updated")}
+        self.write(meta=meta)
+        task = self.task()
+        self.assertEqual((None, None, [], None), (task["description"], task["owner"], task["contexts"], task["updated"]))
+
+    def test_facts_skip_unreadable_records(self):
+        path = self.write("broken.md")
+        path.write_text(path.read_text().replace("status: waiting", "status: waiting\nstatus: ready"))
+        self.write("bare.md").write_text("# No frontmatter\n")
+        doc = checker.facts(self.root)
+        reason = "missing/invalid frontmatter or duplicate metadata keys"
+        self.assertEqual([{"path": "notebook/tasks/2026-11/bare.md", "reason": reason},
+                          {"path": "notebook/tasks/2026-11/broken.md", "reason": reason}], doc["skipped"])
+        self.assertEqual(["notebook/tasks/2026-11/example.md"], [t["path"] for t in doc["tasks"]])
+
+    def test_facts_folder_record_id(self):
+        (self.folder / "2026-11/example.md").unlink()
+        self.write("example/README.md")
+        (self.folder / "2026-11/example/design.md").write_text("# Artifact\n")
+        self.assertEqual([], self.errors())
+        self.assertEqual(["notebook/tasks/2026-11/example/README.md"], [t["id"] for t in checker.facts(self.root)["tasks"]])
+
+    def test_facts_custom_path(self):
+        (self.root / "knowledge-base.yaml").write_text("rules:\n  checks:\n    tasks:\n      path: /work/todo/\n")
+        self.assertIsNone(checker.facts(self.root))
+        (self.root / "work").mkdir()
+        self.folder.rename(self.root / "work/todo")
+        self.assertEqual([], self.errors())
+        doc = checker.facts(self.root)
+        self.assertEqual("work/todo", doc["tasks_path"])
+        self.assertEqual(["work/todo/2026-11/example.md"], [t["path"] for t in doc["tasks"]])
+        self.assertTrue((self.root / "work/todo" / checker.FACTS).is_file())
+
+    def test_facts_skipped_with_tasks_false(self):
+        (self.root / "notebook-kit.yaml").write_text("tasks: false\n")
+        (self.folder / checker.FACTS).unlink()
+        proc = self.run_check()
+        self.assertEqual(0, proc.returncode, proc.stdout)
 
     def test_index_lists_ten_most_recently_completed(self):
         (self.folder / "2026-11/example.md").unlink()
