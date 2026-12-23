@@ -385,6 +385,13 @@ The outcome is verified within authorization.
         self.assert_error("due must be a YYYY-MM-DD date")
         self.assertIn("2026-11/example.md", (self.folder / "index.md").read_text(), "the index reads it the same way")
 
+    def test_impossible_date_in_a_text_field_is_text(self):
+        path = self.write()
+        path.write_text(path.read_text().replace("description: An example task.", "description: 2026-02-30"))
+        self.assertIn("description: 2026-02-30\n", path.read_text())
+        self.assertEqual("2026-02-30", self.task()["description"])
+        self.assertEqual([], self.errors())
+
     def test_facts_tasks_path_is_normalised(self):
         (self.root / "knowledge-base.yaml").write_text("rules:\n  checks:\n    tasks:\n      path: ./notebook/tasks/\n")
         doc = checker.facts(self.root)

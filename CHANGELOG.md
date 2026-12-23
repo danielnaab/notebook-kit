@@ -24,7 +24,13 @@
 ### Fixed
 
 - An unquoted impossible date in a task's frontmatter (`due: 2026-02-30`) no longer crashes `just index`: the
-  index lists the task, and `check-tasks` reports it as `due must be a YYYY-MM-DD date` instead of unreadable frontmatter.
+  index lists the task, and `check-tasks` reports it as `due must be a YYYY-MM-DD date` instead of unreadable
+  frontmatter. The same reading applies to every field: an impossible unquoted date in a text field
+  (`description: 2026-02-30`), which used to fail the whole record, is now that text.
+- **Titles in indexes:** a note's title is its frontmatter `title` only when that is a non-blank string, else its
+  first `# ` heading outside code blocks and HTML comments, else its file name. A blank or non-string `title`
+  (`title: [a, b]`) and a `# ` line inside a code fence or comment no longer become the title. An index this
+  changes is stale until `just index` (Upgrading step 2).
 
 ### Upgrading
 
