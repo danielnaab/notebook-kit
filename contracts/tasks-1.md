@@ -37,7 +37,9 @@ it by name alone, with no configuration.
 }
 ```
 
-- **`contract`**: always `"tasks/1"`. **`producer`**: the tool and its version; informational, never trusted.
+- **`contract`**: always `"tasks/1"`. **`producer`**: the tool and its version; informational, never trusted. The
+  version is the one that last wrote the content: a file that differs only in `producer` is current, so a new kit
+  release alone does not rewrite it.
 - **`tasks_path`**: the tasks folder, relative to the repository's top, with `/` separators and no trailing slash.
 - **`tasks`**: one entry per task record, sorted by `path`.
 - **`skipped`**: records whose frontmatter could not be read at all (missing, not a mapping, duplicate keys), sorted

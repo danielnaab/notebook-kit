@@ -183,7 +183,8 @@ def facts_current(path: Path, doc: dict) -> bool:
         producer = json.loads(text).get("producer")
     except (ValueError, AttributeError, UnicodeError, RecursionError):
         return False
-    valid = isinstance(producer, dict) and all(isinstance(producer.get(k), str) for k in ("tool", "version"))
+    valid = isinstance(producer, dict) and set(producer) == {"tool", "version"} and producer["tool"] == "notebook-kit" \
+        and isinstance(producer["version"], str)
     return valid and text == render({**doc, "producer": producer})
 
 

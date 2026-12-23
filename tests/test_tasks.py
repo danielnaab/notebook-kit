@@ -234,6 +234,15 @@ The outcome is verified within authorization.
                 self.assertIn("notebook/tasks/tasks.facts.json: tasks facts are stale: run just index",
                               self.errors(regenerate=False))
 
+    def test_facts_producer_must_be_the_kits(self):
+        path = self.folder / checker.FACTS
+        doc = json.loads(path.read_text())
+        for producer in [{"tool": "other", "version": "1"}, {"tool": "notebook-kit", "version": "1", "extra": 1},
+                         {"tool": "notebook-kit"}, {"tool": "notebook-kit", "version": 1}]:
+            with self.subTest(producer=producer):
+                path.write_text(checker.render({**doc, "producer": producer}))
+                self.assertFalse(checker.facts_current(path, checker.facts(self.root)))
+
     def test_facts_producer_version_alone_is_not_stale(self):
         path = self.folder / checker.FACTS
         doc = json.loads(path.read_text())
