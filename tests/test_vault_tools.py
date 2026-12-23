@@ -178,6 +178,17 @@ class TasksFactsTest(VaultTestCase):
         self.tool("index.py")
         self.assertTrue((outside / "tasks.facts.json").is_file())
 
+    def test_tasks_false_never_removes_outside_the_root(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        outside = Path(tmp.name).resolve()
+        (outside / "tasks.facts.json").write_text("{}\n")
+        self.write("notebook-kit.yaml", "tasks: false\n")
+        rel = "../" * len(self.root.resolve().parts[1:]) + outside.as_posix().lstrip("/")  # a tasks path that leaves the root
+        (self.root / "knowledge-base.yaml").write_text(KB_YAML + f"    tasks:\n      path: {rel}\n")
+        self.tool("index.py")
+        self.assertTrue((outside / "tasks.facts.json").is_file())
+
     def test_a_symlink_to_current_facts_is_still_replaced(self):
         self.tool("index.py")
         outside = self.root / "outside.json"

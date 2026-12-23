@@ -42,7 +42,8 @@ def stale(root: Path) -> dict[str, str | None]:
     if kit_settings.load(root).get("tasks", True) is False:
         path = root / rel
         # no task records, so no facts: a seeded file goes, but never through a symlinked folder
-        if (path.is_file() or path.is_symlink()) and tasks.safe(root, path.parent):
+        inside = path.parent.resolve().is_relative_to(root.resolve())
+        if (path.is_file() or path.is_symlink()) and inside and tasks.safe(root, path.parent):
             result[rel] = None
     else:
         doc = tasks.facts(root)
