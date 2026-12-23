@@ -21,7 +21,7 @@
           kit = consumer: import ./pattern.nix { inherit pkgs lib system patterns consumer; pattern = self; };
           own = kit self;
           python = pkgs.python3.withPackages (ps: [ ps.pyyaml ]);
-          # the seed: a workspace's source, with its notebook-kit.yaml and empty task index
+          # the seed: a workspace's source, with its notebook-kit.yaml, empty task index and empty tasks.facts.json
           seeded = kit ./seed/common;
           names = [ "check-kb" "check-obsidian" "check-tasks" "check-templates" "just" "markdownlint-cli2"
                     "nb-convert" "nb-fix-links" "nb-index" "nb-move" "nb-names" "nb-pre-commit" "upgrade-obsidian" ];
