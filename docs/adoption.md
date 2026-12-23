@@ -47,7 +47,7 @@ on graft, or on tuteur v0.2.0 or earlier, takes tuteur v0.2.1 first: this releas
 
 6. Run `just upgrade-obsidian` to install the pinned community plugins (on each clone, since plugin code is not
    tracked), then open `notebook/` as the Obsidian vault and trust its plugins when asked.
-7. Check: `just check` (tuteur check, check-kb, check-tasks, `index --check`, check-obsidian),
+7. Check (with `tasks: false`, run `just index` first, to remove the seeded `tasks.facts.json`): `just check` (tuteur check, check-kb, check-tasks, `index --check`, check-obsidian),
    `just check-obsidian --strict`, and `nix flake check`. `just` alone lists every operation.
 
 A fresh clone's `.patterns/` folders are empty until `git submodule update --init` (or `just sync`): Nix fetches the
@@ -77,7 +77,8 @@ its name. To move it to `.patterns/`, follow the v3.1.0 **Upgrading** steps in t
 (not Nix arguments: changing one needs no rebuild). Every key is optional; without the file, the defaults hold.
 
 ```yaml
-tasks: false          # the workspace keeps no task records: check-tasks and the task check skip (default: true)
+tasks: false          # the workspace keeps no task records: check-tasks and the task check skip, and there is no
+                      # tasks.facts.json (just index removes the seeded one) (default: true)
 people: wiki/people   # the vault folder of people notes, which fix-links resolves [[@Name]] against (the default)
 obsidian:             # deliberate deviations from the kit's seeded Obsidian settings
   settings:

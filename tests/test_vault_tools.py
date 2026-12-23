@@ -162,11 +162,30 @@ class TasksFactsTest(VaultTestCase):
         self.tool("index.py")
         self.write("notebook-kit.yaml", "tasks: false\n")
         proc = self.tool("index.py", "--check")
-        self.assertEqual((1, f"to remove: {self.FACTS}\nIndexes: 1 stale or missing.\n"), (proc.returncode, proc.stdout))
+        self.assertEqual((1, f"to remove: {self.FACTS}\nIndexes: 0 stale or missing. 1 to remove.\n"), (proc.returncode, proc.stdout))
         self.assertTrue((self.root / self.FACTS).exists(), "--check removes nothing")
         proc = self.tool("index.py")
         self.assertIn(f"removed: {self.FACTS}", proc.stdout)
         self.assertFalse((self.root / self.FACTS).exists())
+        self.assertEqual(0, self.tool("index.py", "--check").returncode)
+
+    def test_tasks_false_never_removes_through_a_symlinked_folder(self):
+        outside = self.root / "outside"
+        (self.root / "notebook/tasks").rename(outside)
+        (self.root / "notebook/tasks").symlink_to(outside, target_is_directory=True)
+        (outside / "tasks.facts.json").write_text("{}\n")
+        self.write("notebook-kit.yaml", "tasks: false\n")
+        self.tool("index.py")
+        self.assertTrue((outside / "tasks.facts.json").is_file())
+
+    def test_a_symlink_to_current_facts_is_still_replaced(self):
+        self.tool("index.py")
+        outside = self.root / "outside.json"
+        (self.root / self.FACTS).rename(outside)
+        (self.root / self.FACTS).symlink_to(outside)
+        self.assertEqual(1, self.tool("index.py", "--check").returncode)
+        self.tool("index.py")
+        self.assertFalse((self.root / self.FACTS).is_symlink())
         self.assertEqual(0, self.tool("index.py", "--check").returncode)
 
     def test_a_tasks_rule_that_is_not_a_mapping_is_the_default_path(self):

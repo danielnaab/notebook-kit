@@ -29,7 +29,7 @@ def problems(value, schema, at="$"):
     """Where value breaks schema, as messages; [] when it validates."""
     if "$ref" in schema:
         name = re.fullmatch(r"#/\$defs/(.+)", schema["$ref"]).group(1)
-        return problems(value, SCHEMA["$defs"][name], at)
+        return problems(value, SCHEMA["$defs"][name], at) + problems(value, {k: v for k, v in schema.items() if k != "$ref"}, at)
     found = []
     if "type" in schema:
         types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
@@ -83,6 +83,10 @@ class SchemaTest(unittest.TestCase):
                 doc = json.loads(path.read_text())
                 self.assertEqual([], problems(doc, SCHEMA))
                 self.assertEqual(path.read_text(), checker.render(doc), "fixtures are in the rendered form")
+
+    def test_seeded_facts_validate(self):
+        seeded = Path(__file__).resolve().parents[1] / "seed/common/notebook/tasks/tasks.facts.json"
+        self.assertEqual([], problems(json.loads(seeded.read_text()), SCHEMA))
 
     def test_validator_rejects_mutations(self):
         good = json.loads((CONTRACT / "fixtures/tasks-1/active.json").read_text())

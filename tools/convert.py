@@ -125,7 +125,7 @@ class Converter:
         for rel, content in index.stale(self.root).items():
             if rel not in self.protected:
                 index.write(self.root / rel, content)
-                self.log(f"wrote {rel}")
+                self.log(f"{'wrote' if content is not None else 'removed'} {rel}")
 
     def flatten_sessions(self) -> None:
         folder = self.root / NOTEBOOK / "records/sessions"

@@ -15,14 +15,14 @@
   missing or stale, with `run just index`; `just index --check` reports it too. A workspace with `tasks: false` in
   `notebook-kit.yaml` gets no file and no failure.
 - The seed ships an empty `notebook/tasks/tasks.facts.json`; with `tasks: false`, `just index` removes it (and
-  `just index --check` reports it as `to remove`).
+  `just index --check` reports it as `to remove`). `just index` replaces a symlinked `tasks.facts.json` with the
+  file instead of writing through the link.
+- `docs/tasks.md`, `docs/layout.md` and `docs/conformance.md` describe the file.
 
 ### Fixed
 
 - An unquoted impossible date in a task's frontmatter (`due: 2026-02-30`) no longer crashes `just index`;
   `check-tasks` reports it as `due must be a YYYY-MM-DD date` instead of unreadable frontmatter.
-- `docs/tasks.md` and `docs/layout.md` describe the file. `just index` replaces a symlinked
-  `tasks.facts.json` with the file instead of writing through the link.
 
 ### Upgrading
 
@@ -34,7 +34,8 @@
    `check-tasks` reads only `.md` files in the tasks folder, so it is not taken for a task record.
 4. Done when `just check` passes.
 
-A workspace with `tasks: false` in `notebook-kit.yaml` does nothing.
+A workspace with `tasks: false` in `notebook-kit.yaml` has no file to commit: if one is there (seeded), `just index`
+removes it; commit the removal.
 
 ## v3.2.3 - 2026-12-11
 

@@ -337,6 +337,17 @@ The outcome is verified within authorization.
                           {"path": "notebook/tasks/2026-11/broken.md", "reason": reason}], doc["skipped"])
         self.assertEqual(["notebook/tasks/2026-11/example.md"], [t["path"] for t in doc["tasks"]])
 
+    def test_facts_sorts_whatever_the_walk_order(self):
+        self.write("a.md")
+        self.write("z.md")
+        for name in ("b-broken.md", "y-broken.md"):
+            self.write(name).write_text("# No frontmatter\n")
+        root = self.root.resolve()
+        doc = checker.document(root, list(reversed(checker.scan(root))))
+        self.assertEqual(sorted(t["path"] for t in doc["tasks"]), [t["path"] for t in doc["tasks"]])
+        self.assertEqual(sorted(s["path"] for s in doc["skipped"]), [s["path"] for s in doc["skipped"]])
+        self.assertEqual(2, len(doc["skipped"]))
+
     def test_facts_folder_record_id(self):
         (self.folder / "2026-11/example.md").unlink()
         self.write("example/README.md")

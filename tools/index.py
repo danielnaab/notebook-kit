@@ -40,8 +40,10 @@ def stale(root: Path) -> dict[str, str | None]:
     tasks = _check_tasks()
     rel = f"{tasks.tasks_path(root)}/{tasks.FACTS}"
     if kit_settings.load(root).get("tasks", True) is False:
-        if (root / rel).is_file() or (root / rel).is_symlink():
-            result[rel] = None  # no task records, so no facts: a seeded file goes
+        path = root / rel
+        # no task records, so no facts: a seeded file goes, but never through a symlinked folder
+        if (path.is_file() or path.is_symlink()) and tasks.safe(root, path.parent):
+            result[rel] = None
     else:
         doc = tasks.facts(root)
         if doc is not None and not tasks.facts_current(root / rel, doc):
@@ -71,11 +73,11 @@ def main() -> int:
     if not args.check:
         for rel, content in files.items():
             write(root / rel, content)
-    verb = "stale or missing" if args.check else "written"
+    verb, gone = ("stale or missing", "to remove") if args.check else ("written", "removed")
     for rel, content in files.items():
-        gone = ("to remove" if args.check else "removed") if content is None else verb
-        print(f"{gone}: {rel}")
-    print(f"Indexes: {len(files)} {verb}.")
+        print(f"{verb if content is not None else gone}: {rel}")
+    removed = sum(content is None for content in files.values())
+    print(f"Indexes: {len(files) - removed} {verb}." + (f" {removed} {gone}." if removed else ""))
     if args.check and files:
         print("Run `just index` to regenerate them.", file=sys.stderr)
         return 1

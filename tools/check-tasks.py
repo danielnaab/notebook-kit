@@ -51,7 +51,7 @@ def lenient_timestamp(loader, node):
     # an unquoted date that is no date (2026-02-30) stays a string, so it is one invalid field, not unreadable metadata
     try:
         return loader.construct_yaml_timestamp(node)
-    except ValueError:
+    except (ValueError, AttributeError):  # AttributeError: an explicit !!timestamp that is no timestamp
         return loader.construct_scalar(node)
 
 
