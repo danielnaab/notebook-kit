@@ -272,6 +272,12 @@ The outcome is verified within authorization.
         self.assertEqual("From frontmatter", self.task()["title"])
         self.write(body="No heading here.\n")
         self.assertEqual("example", self.task()["title"])
+        for title in ["   ", ["a", "b"], 3]:
+            with self.subTest(title=title):
+                self.write(meta={**self.meta, "title": title})
+                self.assertEqual("Example task", self.task()["title"], "a blank or non-string title is no title")
+        self.write(body="```\n# fenced\n```\n<!--\n# commented\n-->\n# Real `code` heading\n")
+        self.assertEqual("Real `code` heading", self.task()["title"])
 
     def test_facts_active_per_status(self):
         for status, active in [("ready", True), ("in-progress", True), ("waiting", True), ("later", True),

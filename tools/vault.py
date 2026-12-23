@@ -248,11 +248,13 @@ H1 = re.compile(r"^# (.+?)\s*#*\s*$", re.M)
 
 
 def _title(meta: dict | None, path: Path, body: str = "") -> str:
-    """The note's `title`, else its first # heading, else its filename."""
+    """The note's `title` (a non-blank string), else its first # heading outside code and comments, else its
+    filename."""
     title = (meta or {}).get("title")
-    if title:
-        return str(title).strip()
-    heading = H1.search(body)
+    if isinstance(title, str) and title.strip():
+        return title.strip()
+    found = H1.search(masked(body))
+    heading = H1.match(body, found.start()) if found else None  # masked keeps offsets: the heading as written
     return heading.group(1).strip() if heading and "{{" not in heading.group(1) else path.stem
 
 
