@@ -61,7 +61,7 @@ it by name alone, with no configuration.
 | `priority` | `"high"`, `"normal"`, `"low"` or null | frontmatter |
 | `contexts` | list of strings | frontmatter, `[]` when absent |
 | `created`, `updated`, `due`, `review_on`, `completed` | `YYYY-MM-DD` or null | frontmatter; null when absent or not a valid date |
-| `blocked_by` | list of strings | frontmatter, `[]` when absent |
+| `blocked_by` | list of strings | frontmatter: the valid strings of its list (a lone string is one item), `[]` when absent or none is valid |
 | `active` | boolean | `status` is `ready`, `in-progress`, `waiting` or `later` |
 | `surface_on` | `YYYY-MM-DD` or null | for an active task, the earlier of `review_on` and `due`; null when it has neither, or is not active |
 | `blockers_open` | list of strings | the `blocked_by` identifiers that name no task, or a task that is not `completed` or `canceled`; `[]` for a task that is not active |
