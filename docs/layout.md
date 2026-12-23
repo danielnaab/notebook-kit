@@ -75,9 +75,8 @@ Every note in the bundle is OKF frontmatter plus a Markdown body.
 
 - Folders use OKF `index.md` listings: headed sections of `* [Title](path) - description`, no frontmatter. The
   vault root's `index.md` declares `okf_version`. `README.md` has no special meaning inside the vault.
-- `just index` generates them from note frontmatter (`title` when a non-blank string, else the first `#` heading outside code and comments,
-  else the filename,
-  and `description`); `--check` reports stale ones. `tasks/index.md` lists active tasks by status, and the task
+- `just index` generates them from note frontmatter (`title` when a non-blank string, else the first `#` heading
+  outside code and comments, else the filename, and `description`); `--check` reports stale ones. `tasks/index.md` lists active tasks by status, and the task
   check fails when it is stale. `just index` also writes `tasks/tasks.facts.json`, the task records for other programs
   ([tasks/1](../contracts/tasks-1.md)), checked the same way.
 
