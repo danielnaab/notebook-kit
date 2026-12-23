@@ -35,15 +35,16 @@
 ### Upgrading
 
 1. Take the release with `just upgrade` (or the weekly upgrade).
-2. Run `just index`. Check that `tasks.facts.json` appeared in the tasks folder (`notebook/tasks/`, or the folder
-   `rules.checks.tasks.path` names).
+2. Run `just index`. Unless `notebook-kit.yaml` sets `tasks: false` (then there is no file: skip to step 4), check
+   that `tasks.facts.json` appeared in the tasks folder (`notebook/tasks/`, or the folder `rules.checks.tasks.path`
+   names).
 3. Commit it with the index, and commit it again whenever `just index` changes it: the flake's task check reads
    only files git tracks, so it fails with `missing tasks facts` until the file is added. Do not edit it by hand.
    `check-tasks` reads only `.md` files in the tasks folder, so it is not taken for a task record.
 4. Done when `just check` passes.
 
-A workspace with `tasks: false` in `notebook-kit.yaml` has no file to commit: if one is there (seeded), `just index`
-removes it; commit the removal.
+A workspace with `tasks: false` in `notebook-kit.yaml` has no file to commit: if one is there (a workspace started
+from this release's seed has one), `just index` removes it; commit the removal.
 
 ## v3.2.3 - 2026-12-11
 

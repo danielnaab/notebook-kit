@@ -9,7 +9,7 @@ pattern (a git submodule that [tuteur](https://github.com/danielnaab/tuteur) pin
 
 ## Start a workspace
 
-This needs [tuteur](https://github.com/danielnaab/tuteur) v0.2.1 or later (the seed pins v0.3.0) (graft's successor), Nix 2.27 or later, and git.
+This needs [tuteur](https://github.com/danielnaab/tuteur) v0.2.1 or later (the seed pins v0.6.1) (graft's successor), Nix 2.27 or later, and git.
 The flake input keeps graft's name, `graft`, which every tuteur 0.x reads. Where agents or the kit's commands run
 under [pot](https://github.com/danielnaab/pot), add `inputs.pot` beside it (tuteur's
 [move from graft](https://github.com/danielnaab/tuteur/blob/v0.1.0/docs/guides/move-from-graft.md) guide). A workspace
