@@ -343,7 +343,7 @@ The outcome is verified within authorization.
         for name in ("b-broken.md", "y-broken.md"):
             self.write(name).write_text("# No frontmatter\n")
         root = self.root.resolve()
-        doc = checker.document(root, list(reversed(checker.scan(root))))
+        doc = checker.document(root, sorted(checker.scan(root), key=lambda item: item[1], reverse=True))
         self.assertEqual(sorted(t["path"] for t in doc["tasks"]), [t["path"] for t in doc["tasks"]])
         self.assertEqual(sorted(s["path"] for s in doc["skipped"]), [s["path"] for s in doc["skipped"]])
         self.assertEqual(2, len(doc["skipped"]))

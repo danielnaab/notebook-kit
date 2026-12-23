@@ -47,8 +47,9 @@ on graft, or on tuteur v0.2.0 or earlier, takes tuteur v0.2.1 first: this releas
 
 6. Run `just upgrade-obsidian` to install the pinned community plugins (on each clone, since plugin code is not
    tracked), then open `notebook/` as the Obsidian vault and trust its plugins when asked.
-7. Check (with `tasks: false`, run `just index` first, to remove the seeded `tasks.facts.json`): `just check` (tuteur check, check-kb, check-tasks, `index --check`, check-obsidian),
-   `just check-obsidian --strict`, and `nix flake check`. `just` alone lists every operation.
+7. Check: `just check` (tuteur check, check-kb, check-tasks, `index --check`, check-obsidian),
+   `just check-obsidian --strict`, and `nix flake check`. With `tasks: false`, run `just index` first: it removes
+   the seeded `tasks.facts.json`. `just` alone lists every operation.
 
 A fresh clone's `.patterns/` folders are empty until `git submodule update --init` (or `just sync`): Nix fetches the
 patterns itself, but `just` reads the kit's menu, and the hook the kit's script, from the folders. The seeded
