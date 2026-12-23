@@ -11,6 +11,8 @@
   arrived, an agent) read it instead of the kit's frontmatter. `just index` writes it from the same parsed records
   the validator reads. It has no timestamp and is sorted, so regenerating an unchanged workspace changes nothing;
   the kit's version in `producer.version` does not count, so a new kit release alone does not make it stale.
+  A list field with some invalid entries (`blocked_by: [a valid id, ""]`, or a lone string) keeps its valid strings
+  in the file, so a blocked task still shows its blockers; `check-tasks` still reports the record.
 - **A new check:** `check-tasks` (so `just check` and the flake's task check) fails when `tasks.facts.json` is
   missing or stale, with `run just index`; `just index --check` reports it too. A workspace with `tasks: false` in
   `notebook-kit.yaml` gets no file and no failure.

@@ -125,8 +125,8 @@ def _string(value):
 
 
 def _strings(value):
-    ok = isinstance(value, list) and all(isinstance(v, str) and v.strip() for v in value)
-    return list(value) if ok else []
+    """A list's nonempty strings (a lone string is a one-item list); check-tasks still reports the record."""
+    return [v for v in (value if isinstance(value, list) else [value]) if isinstance(v, str) and v.strip()]
 
 
 def _date(value):

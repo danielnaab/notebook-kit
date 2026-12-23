@@ -317,11 +317,31 @@ The outcome is verified within authorization.
         for key in ["description", "owner", "project", "priority", "status", "created", "updated", "due",
                     "review_on", "completed", "surface_on"]:
             self.assertIsNone(task[key], key)
-        self.assertEqual(([], [], [], False), (task["contexts"], task["blocked_by"], task["blockers_open"], task["active"]))
+        self.assertEqual((["notebook"], [], [], False), (task["contexts"], task["blocked_by"], task["blockers_open"], task["active"]),
+                         "a lone string is a one-item list")
         meta = {k: v for k, v in self.meta.items() if k not in ("description", "owner", "contexts", "updated")}
         self.write(meta=meta)
         task = self.task()
         self.assertEqual((None, None, [], None), (task["description"], task["owner"], task["contexts"], task["updated"]))
+
+    def test_facts_keep_the_valid_blockers(self):
+        base = "notebook/tasks/2026-11/"
+        self.write("open.md", meta={**self.meta, "status": "ready"})
+        self.write(meta={**self.meta, "blocked_by": [base + "open.md", "", False]})
+        task = self.task()
+        self.assertEqual(([base + "open.md"], [base + "open.md"]), (task["blocked_by"], task["blockers_open"]))
+        self.assert_error("blocked_by must be a list of nonempty strings")
+        self.write(meta={**self.meta, "blocked_by": base + "open.md"})
+        task = self.task()
+        self.assertEqual(([base + "open.md"], [base + "open.md"]), (task["blocked_by"], task["blockers_open"]))
+        self.assert_error("blocked_by must be a list of nonempty strings")
+
+    def test_facts_skipped_or_invalid_status_blockers_stay_open(self):
+        base = "notebook/tasks/2026-11/"
+        self.write("broken.md").write_text("# No frontmatter\n")
+        self.write("odd.md", meta={**self.meta, "status": "draft"})
+        self.write(meta={**self.meta, "blocked_by": [base + "broken.md", base + "odd.md"]})
+        self.assertEqual([base + "broken.md", base + "odd.md"], self.task()["blockers_open"])
 
     def test_facts_skip_unreadable_records(self):
         path = self.write("broken.md")
