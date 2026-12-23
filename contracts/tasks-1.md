@@ -38,7 +38,7 @@ it by name alone, with no configuration.
 ```
 
 - **`contract`**: always `"tasks/1"`. **`producer`**: the tool and its version; informational, never trusted. The
-  version is the one that last wrote the content: a file that differs only in `producer` is current, so a new kit
+  version is the one that last wrote the content: a file that differs only in `producer.version` is current, so a new kit
   release alone does not rewrite it.
 - **`tasks_path`**: the tasks folder, relative to the repository's top, with `/` separators and no trailing slash.
 - **`tasks`**: one entry per task record, sorted by `path`.
@@ -54,7 +54,7 @@ it by name alone, with no configuration.
 |---|---|---|
 | `id` | string | the record's identifier, as `blocked_by` uses it: its path from the repository's top (`notebook/tasks/2026-01/write-guide.md`, or `.../name/README.md` for a task folder) |
 | `path` | string | the same as `id` in tasks/1 |
-| `title` | string | frontmatter `title`, else the body's first `# ` heading, else the file name without `.md` |
+| `title` | string | frontmatter `title` when it is a non-blank string, else the body's first `# ` heading outside code and HTML comments, else the file name without `.md` |
 | `description` | string or null | frontmatter |
 | `status` | string or null | frontmatter `status` when it is one of the kit's statuses, else null |
 | `owner`, `project` | string or null | frontmatter |
