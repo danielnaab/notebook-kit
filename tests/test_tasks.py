@@ -327,6 +327,10 @@ The outcome is verified within authorization.
         path = self.write("broken.md")
         path.write_text(path.read_text().replace("status: waiting", "status: waiting\nstatus: ready"))
         self.write("bare.md").write_text("# No frontmatter\n")
+        (self.folder / "stray.md").write_text("# Not a record path\n")  # unsupported path: an error, not skipped
+        outside = self.root / "outside.md"
+        outside.write_text(self.write().read_text())
+        (self.folder / "2026-11/linked.md").symlink_to(outside)  # a task symlink: an error, not skipped
         doc = checker.facts(self.root)
         reason = "missing/invalid frontmatter or duplicate metadata keys"
         self.assertEqual([{"path": "notebook/tasks/2026-11/bare.md", "reason": reason},

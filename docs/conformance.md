@@ -46,8 +46,8 @@ Records without `status` are no longer a deviation: knowledge-base-kit's tempora
   for the same files (`link_validator: wikilink: notebook/x.md: [[Name]]`), with no summaries or notices, so a
   caller can run it before and after a change and fail only on the new lines. Exit codes are unchanged: 0 clean,
   1 findings, 2 a configuration error (on stderr).
-- `just index --check` reports stale folder indexes.
-- `just check-tasks` validates task records and the index. `--findings` prints only the errors, one per line,
+- `just index --check` reports stale folder indexes and a stale tasks folder `tasks.facts.json`.
+- `just check-tasks` validates task records, the index, and `tasks.facts.json`. `--findings` prints only the errors, one per line,
   sorted (`notebook/tasks/2026-11/x.md: invalid status`): no summary, and nothing when the workspace keeps no
   task records.
 - `just check-templates` reports drift between a workspace's templates and the kit's canonical copies.

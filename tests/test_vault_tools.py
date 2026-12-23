@@ -114,6 +114,8 @@ class TasksFactsTest(VaultTestCase):
         self.assertEqual([False, True], [task["active"] for task in doc["tasks"]])
         self.assertEqual("2026-12-01", doc["tasks"][1]["surface_on"])
         self.assertEqual(json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False) + "\n", text, "sorted keys, two-space indent")
+        from test_tasks_facts import SCHEMA, problems  # noqa: PLC0415 (the schema's validator, on the bytes written)
+        self.assertEqual([], problems(doc, SCHEMA))
         again = self.tool("index.py")
         self.assertIn("Indexes: 0 written.", again.stdout)
         self.assertEqual(text, self.read(self.FACTS))

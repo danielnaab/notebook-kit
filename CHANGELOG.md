@@ -14,7 +14,13 @@
 - **A new check:** `check-tasks` (so `just check` and the flake's task check) fails when `tasks.facts.json` is
   missing or stale, with `run just index`; `just index --check` reports it too. A workspace with `tasks: false` in
   `notebook-kit.yaml` gets no file and no failure.
-- The seed ships an empty `notebook/tasks/tasks.facts.json`.
+- The seed ships an empty `notebook/tasks/tasks.facts.json`; with `tasks: false`, `just index` removes it (and
+  `just index --check` reports it as `to remove`).
+
+### Fixed
+
+- An unquoted impossible date in a task's frontmatter (`due: 2026-02-30`) no longer crashes `just index`;
+  `check-tasks` reports it as `due must be a YYYY-MM-DD date` instead of unreadable frontmatter.
 - `docs/tasks.md` and `docs/layout.md` describe the file. `just index` replaces a symlinked
   `tasks.facts.json` with the file instead of writing through the link.
 
@@ -23,7 +29,8 @@
 1. Take the release with `just upgrade` (or the weekly upgrade).
 2. Run `just index`. Check that `tasks.facts.json` appeared in the tasks folder (`notebook/tasks/`, or the folder
    `rules.checks.tasks.path` names).
-3. Commit it with the index, and commit it again whenever `just index` changes it. Do not edit it by hand.
+3. Commit it with the index, and commit it again whenever `just index` changes it: the flake's task check reads
+   only committed files, so it fails with `missing tasks facts` until the file is committed. Do not edit it by hand.
    `check-tasks` reads only `.md` files in the tasks folder, so it is not taken for a task record.
 4. Done when `just check` passes.
 
