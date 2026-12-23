@@ -21,8 +21,8 @@
 
 ### Fixed
 
-- An unquoted impossible date in a task's frontmatter (`due: 2026-02-30`) no longer crashes `just index`;
-  `check-tasks` reports it as `due must be a YYYY-MM-DD date` instead of unreadable frontmatter.
+- An unquoted impossible date in a task's frontmatter (`due: 2026-02-30`) no longer crashes `just index`: the
+  index lists the task, and `check-tasks` reports it as `due must be a YYYY-MM-DD date` instead of unreadable frontmatter.
 
 ### Upgrading
 

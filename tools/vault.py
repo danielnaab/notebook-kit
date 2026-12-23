@@ -95,14 +95,27 @@ def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
+if yaml is not None:
+    class LenientLoader(yaml.SafeLoader):
+        """SafeLoader where an unquoted date that is no date (2026-02-30) stays a string: one invalid field."""
+
+    def _lenient_timestamp(loader, node):
+        try:
+            return loader.construct_yaml_timestamp(node)
+        except (ValueError, AttributeError):  # AttributeError: an explicit !!timestamp that is no timestamp
+            return loader.construct_scalar(node)
+
+    LenientLoader.add_constructor("tag:yaml.org,2002:timestamp", _lenient_timestamp)
+
+
 def frontmatter(text: str) -> tuple[dict | None, str]:
     """(metadata, body); metadata is None without a block and {} when it is not a mapping."""
     match = FRONTMATTER.match(text)
     if not match:
         return None, text
     try:
-        meta = yaml.safe_load(match.group(1))
-    except (yaml.YAMLError, ValueError):  # ValueError: an unquoted impossible date (2026-02-30)
+        meta = yaml.load(match.group(1), Loader=LenientLoader)
+    except yaml.YAMLError:
         meta = {}
     return (meta if isinstance(meta, dict) else {}), text[match.end():]
 

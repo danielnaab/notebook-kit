@@ -33,7 +33,7 @@ FACTS = "tasks.facts.json"
 UNREADABLE = "missing/invalid frontmatter or duplicate metadata keys"
 
 
-class UniqueLoader(yaml.SafeLoader):
+class UniqueLoader(vault.LenientLoader):
     pass
 
 
@@ -47,16 +47,7 @@ def unique_mapping(loader, node, deep=False):
     return result
 
 
-def lenient_timestamp(loader, node):
-    # an unquoted date that is no date (2026-02-30) stays a string, so it is one invalid field, not unreadable metadata
-    try:
-        return loader.construct_yaml_timestamp(node)
-    except (ValueError, AttributeError):  # AttributeError: an explicit !!timestamp that is no timestamp
-        return loader.construct_scalar(node)
-
-
 UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping)
-UniqueLoader.add_constructor("tag:yaml.org,2002:timestamp", lenient_timestamp)
 
 
 def frontmatter(text):
@@ -190,7 +181,7 @@ def facts_current(path: Path, doc: dict) -> bool:
     try:
         text = path.read_text(encoding="utf-8")
         producer = json.loads(text).get("producer")
-    except (ValueError, AttributeError, UnicodeError):
+    except (ValueError, AttributeError, UnicodeError, RecursionError):
         return False
     valid = isinstance(producer, dict) and all(isinstance(producer.get(k), str) for k in ("tool", "version"))
     return valid and text == render({**doc, "producer": producer})
