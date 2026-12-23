@@ -156,6 +156,30 @@ class TasksFactsTest(VaultTestCase):
         self.assertTrue((self.root / "notebook/tasks/index.md").is_file(), "the index is still the folder's")
         self.assertEqual(0, self.tool("index.py", "--check").returncode)
 
+    def test_tasks_false_removes_a_seeded_facts_file(self):
+        self.tool("index.py")
+        self.write("notebook-kit.yaml", "tasks: false\n")
+        proc = self.tool("index.py", "--check")
+        self.assertEqual((1, f"to remove: {self.FACTS}\nIndexes: 1 stale or missing.\n"), (proc.returncode, proc.stdout))
+        self.assertTrue((self.root / self.FACTS).exists(), "--check removes nothing")
+        proc = self.tool("index.py")
+        self.assertIn(f"removed: {self.FACTS}", proc.stdout)
+        self.assertFalse((self.root / self.FACTS).exists())
+        self.assertEqual(0, self.tool("index.py", "--check").returncode)
+
+    def test_a_tasks_rule_that_is_not_a_mapping_is_the_default_path(self):
+        (self.root / "knowledge-base.yaml").write_text(KB_YAML + "    tasks: true\n")
+        proc = self.tool("index.py")
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertIn(f"written: {self.FACTS}", proc.stdout)
+
+    def test_an_invalid_producer_is_stale(self):
+        self.tool("index.py")
+        doc = json.loads(self.read(self.FACTS))
+        doc["producer"] = {}
+        self.write(self.FACTS, json.dumps(doc, indent=2, sort_keys=True) + "\n")
+        self.assertEqual(1, self.tool("index.py", "--check").returncode)
+
     def test_a_custom_tasks_path(self):
         (self.root / "knowledge-base.yaml").write_text(KB_YAML + "    tasks:\n      path: work/tasks\n")
         self.write("work/tasks/2026-11/t.md", "---\ntype: Task\nstatus: ready\n---\n# T\n")

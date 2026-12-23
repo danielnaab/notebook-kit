@@ -102,7 +102,7 @@ def frontmatter(text: str) -> tuple[dict | None, str]:
         return None, text
     try:
         meta = yaml.safe_load(match.group(1))
-    except yaml.YAMLError:
+    except (yaml.YAMLError, ValueError):  # ValueError: an unquoted impossible date (2026-02-30)
         meta = {}
     return (meta if isinstance(meta, dict) else {}), text[match.end():]
 

@@ -5,7 +5,7 @@ Every folder in the bundle that holds notes gets an index: headed sections of `*
 from each note's `title` and `description`. The bundle root's index declares `okf_version`; the tasks folder's
 index lists active tasks by status and the ten most recently completed. Hidden folders and `.okfignore` matches
 are skipped. The tasks folder also gets tasks.facts.json, its task records for other programs (contracts/tasks-1.md),
-unless notebook-kit.yaml sets `tasks: false`; a facts file that differs only in its `producer` is current.
+unless notebook-kit.yaml sets `tasks: false` (then one is removed); a facts file that differs only in its `producer` is current.
 With --check, nothing is written and the exit code is 1 if any file is missing or stale, 2 if notebook-kit.yaml
 is malformed.
 """
@@ -26,8 +26,9 @@ def _check_tasks():
     return module
 
 
-def stale(root: Path) -> dict[str, str]:
-    """Repository-relative path -> content to write, for each index or facts file that is missing or stale.
+def stale(root: Path) -> dict[str, str | None]:
+    """Repository-relative path -> content to write, for each index or facts file that is missing or stale; None for a
+    facts file to remove (`tasks: false`).
 
     ValueError (naming the file) when notebook-kit.yaml is malformed.
     """
@@ -36,20 +37,24 @@ def stale(root: Path) -> dict[str, str]:
         path = root / rel
         if not path.is_file() or path.read_text(encoding="utf-8") != content:
             result[rel] = content
-    if kit_settings.load(root).get("tasks", True) is not False:
-        tasks = _check_tasks()
+    tasks = _check_tasks()
+    rel = f"{tasks.tasks_path(root)}/{tasks.FACTS}"
+    if kit_settings.load(root).get("tasks", True) is False:
+        if (root / rel).is_file() or (root / rel).is_symlink():
+            result[rel] = None  # no task records, so no facts: a seeded file goes
+    else:
         doc = tasks.facts(root)
-        rel = f"{tasks.tasks_path(root)}/{tasks.FACTS}"
         if doc is not None and not tasks.facts_current(root / rel, doc):
             result[rel] = tasks.render(doc)
     return result
 
 
-def write(path: Path, content: str) -> None:
-    """Write a generated file; a symlinked facts file is replaced, never written through."""
-    if path.name == "tasks.facts.json" and path.is_symlink():
+def write(path: Path, content: str | None) -> None:
+    """Write a generated file, or remove it (None); a symlinked facts file is replaced, never written through."""
+    if path.name == "tasks.facts.json" and (path.is_symlink() or content is None):
         path.unlink()
-    path.write_text(content, encoding="utf-8")
+    if content is not None:
+        path.write_text(content, encoding="utf-8")
 
 
 def main() -> int:
@@ -67,8 +72,9 @@ def main() -> int:
         for rel, content in files.items():
             write(root / rel, content)
     verb = "stale or missing" if args.check else "written"
-    for rel in files:
-        print(f"{verb}: {rel}")
+    for rel, content in files.items():
+        gone = ("to remove" if args.check else "removed") if content is None else verb
+        print(f"{gone}: {rel}")
     print(f"Indexes: {len(files)} {verb}.")
     if args.check and files:
         print("Run `just index` to regenerate them.", file=sys.stderr)

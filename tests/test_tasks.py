@@ -340,6 +340,21 @@ The outcome is verified within authorization.
         self.assertEqual([], self.errors())
         self.assertEqual(["notebook/tasks/2026-11/example/README.md"], [t["id"] for t in checker.facts(self.root)["tasks"]])
 
+    def test_facts_unquoted_impossible_date_is_null_not_skipped(self):
+        path = self.write()
+        path.write_text(path.read_text().replace("updated: '2026-11-04'", "updated: '2026-11-04'\ndue: 2026-02-30"))
+        self.assertIn("due: 2026-02-30\n", path.read_text())
+        doc = checker.facts(self.root)
+        self.assertEqual([], doc["skipped"])
+        self.assertIsNone(doc["tasks"][0]["due"])
+        self.assert_error("due must be a YYYY-MM-DD date")
+
+    def test_facts_tasks_path_is_normalised(self):
+        (self.root / "knowledge-base.yaml").write_text("rules:\n  checks:\n    tasks:\n      path: ./notebook/tasks/\n")
+        doc = checker.facts(self.root)
+        self.assertEqual("notebook/tasks", doc["tasks_path"])
+        self.assertTrue(doc["tasks"][0]["id"].startswith("notebook/tasks/"))
+
     def test_facts_custom_path(self):
         (self.root / "knowledge-base.yaml").write_text("rules:\n  checks:\n    tasks:\n      path: /work/todo/\n")
         self.assertIsNone(checker.facts(self.root))

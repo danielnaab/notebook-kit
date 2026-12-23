@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse
 from datetime import date
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import sys
 from urllib.parse import unquote
@@ -47,7 +47,16 @@ def unique_mapping(loader, node, deep=False):
     return result
 
 
+def lenient_timestamp(loader, node):
+    # an unquoted date that is no date (2026-02-30) stays a string, so it is one invalid field, not unreadable metadata
+    try:
+        return loader.construct_yaml_timestamp(node)
+    except ValueError:
+        return loader.construct_scalar(node)
+
+
 UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping)
+UniqueLoader.add_constructor("tag:yaml.org,2002:timestamp", lenient_timestamp)
 
 
 def frontmatter(text):
@@ -81,14 +90,8 @@ def prose(text):
 
 
 def tasks_path(root: Path) -> str:
-    """Repository-relative tasks folder from knowledge-base.yaml, else the default."""
-    config = root / "knowledge-base.yaml"
-    if config.is_file():
-        data = yaml.safe_load(config.read_text()) or {}
-        value = (((data.get("rules") or {}).get("checks") or {}).get("tasks") or {}).get("path")
-        if isinstance(value, str) and value.strip("/"):
-            return value.strip("/")
-    return DEFAULT_TASKS_PATH
+    """Repository-relative tasks folder from knowledge-base.yaml, else the default (the index's own reading)."""
+    return vault.tasks_path(root)
 
 
 def safe(root, path):
@@ -117,7 +120,7 @@ def scan(root: Path):
             items.append((path, rel, "task symlinks are not allowed", None, None, None))
             continue
         try:
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             meta, body = frontmatter(text)
         except (ValueError, TypeError, yaml.YAMLError, UnicodeError):
             items.append((path, rel, UNREADABLE, None, None, None))
@@ -165,7 +168,7 @@ def document(root: Path, items) -> dict:
                                  ] if task["active"] else []
     skipped = [{"path": rel, "reason": problem} for _, rel, problem, *_ in items if problem == UNREADABLE]
     return {"contract": "tasks/1", "producer": {"tool": "notebook-kit", "version": version()},
-            "tasks_path": tasks_path(root), "tasks": sorted(tasks, key=lambda t: t["path"]),
+            "tasks_path": PurePosixPath(tasks_path(root)).as_posix(), "tasks": sorted(tasks, key=lambda t: t["path"]),
             "skipped": sorted(skipped, key=lambda s: s["path"])}
 
 
@@ -185,11 +188,12 @@ def facts_current(path: Path, doc: dict) -> bool:
     if path.is_symlink() or not path.is_file():
         return False
     try:
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         producer = json.loads(text).get("producer")
     except (ValueError, AttributeError, UnicodeError):
         return False
-    return isinstance(producer, dict) and text == render({**doc, "producer": producer})
+    valid = isinstance(producer, dict) and all(isinstance(producer.get(k), str) for k in ("tool", "version"))
+    return valid and text == render({**doc, "producer": producer})
 
 
 def version() -> str:
