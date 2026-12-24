@@ -13,12 +13,12 @@
   reviewing due tasks or working the queue. Pick-next stays in `notebook-start`, which now points at
   `just queue --next` and the pick-next rules. A workspace that loads the kit's `skills/` folder (the seed's
   `.pi/settings.json`) gets the new skill with the upgrade.
-- **`just queue`** (the tool `nb-queue`, `tools/task-queue.py`; read-only): lists the arrived tasks from
+- **`just queue`** (the tool `nb-queue`, `tools/task-queue.py`; a read-only kit command): lists the arrived tasks from
   `tasks.facts.json` (`surface_on` on or before today). `--next` ranks candidates (arrived due dates, arrived
   reviews, in-progress, unblocked ready, blocked ready), `--sweep` lists in-progress and waiting tasks with no
   `review_on`, `--date YYYY-MM-DD` fixes today, `--json` is for agents. With task paths it lists only those and
-  exits 1 if any is still arrived: a triage pass's post-check. It warns when the facts file is stale, fails
-  (exit 2) when it is missing or unreadable, and skips with `tasks: false`. The tasks/1 contract is unchanged:
+  exits 1 if any is still arrived: a triage pass's post-check. It warns when the facts file is stale (the
+  post-check refuses one, exit 2), fails (exit 2) when it is missing or unreadable, and skips with `tasks: false`. The tasks/1 contract is unchanged:
   arrival stays the reader's comparison.
 - The seed's `AGENTS.md` names the three skills.
 

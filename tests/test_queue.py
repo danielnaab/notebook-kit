@@ -142,6 +142,9 @@ class QueueTest(unittest.TestCase):
         self.assertIn("is stale: run just index", proc.stderr)
         self.assertIn("2026-03-01", proc.stdout, "the file as it is")
         self.assertTrue(json.loads(self.queue("--json").stdout)["stale"])
+        post = self.queue("notebook/tasks/2026-03/a.md")
+        self.assertEqual(2, post.returncode, "the post-check refuses a stale file")
+        self.assertIn("before the post-check", post.stderr)
 
     def test_missing_empty_and_damaged_facts(self):
         facts = self.root / "notebook/tasks/tasks.facts.json"

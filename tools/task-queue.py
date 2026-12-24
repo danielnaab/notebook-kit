@@ -146,6 +146,9 @@ def main() -> int:
         print(f"nb-queue: {rel}: {error}", file=sys.stderr)
         return 2
     stale = is_stale(root, root / rel)
+    if stale and args.paths:
+        print(f"nb-queue: {rel} is stale: run just index before the post-check", file=sys.stderr)
+        return 2
     if stale:
         print(f"nb-queue: {rel} is stale: run just index (showing it as committed)", file=sys.stderr)
     tasks = [t for t in doc["tasks"] if isinstance(t, dict) and isinstance(t.get("path"), str)]

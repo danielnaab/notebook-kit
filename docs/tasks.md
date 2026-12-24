@@ -97,7 +97,7 @@ state, so the post-check and pick-next use `just queue` on the working tree.
    data. If none is found, say where you looked. A task waiting on the person's action becomes a question, not a
    silent re-date.
 4. **Every task the pass touches ends with a new `review_on`**, with a one-line reason in Resurface when, **or a
-   terminal or undated status.** Editing a record without re-deciding its date is the most common failure. Reuse a
+   terminal status or `later` with no date.** Editing a record without re-deciding its date is the most common failure. Reuse a
    nearby review date already in the queue when one fits, else about two weeks out.
 5. **Resurface when names a trigger and how to check it** (a link, path or command), not prose alone.
 6. **After a decision, find the tasks waiting on that event** (search for its name or date) and update or link
@@ -117,7 +117,8 @@ state, so the post-check and pick-next use `just queue` on the working tree.
     Activity line with counts and links. Add a session only when settling took reasoning worth keeping; a pass that
     changed nothing needs no log.
 
-Past about eight arrived tasks, a helper per task can gather evidence; below that one context is cheaper.
+Past about eight arrived tasks, propose splitting the evidence-gathering through the delegation the workspace's
+instructions name; proposing is not launching. Below that, one context is cheaper.
 
 ### Pick next
 

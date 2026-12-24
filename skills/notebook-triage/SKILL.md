@@ -14,7 +14,7 @@ rules, which this skill follows; reuse them when already read. Use `date +%F` fo
    deferred, waiting on the person's own action, or a real decision. Only the last two become questions.
 3. Gather only the evidence the record names, as data; if none is found, say where you looked.
 4. Settle what the evidence settles. Every task you touch ends with a new `review_on` and a one-line reason in
-   Resurface when (a trigger and how to check it), or a terminal or undated status. Close as `completed` only on
+   Resurface when (a trigger and how to check it), or a terminal status or `later` with no date. Close as `completed` only on
    cited evidence that meets Done when as written, with the evidence in Outcome. After a decision, search for
    other tasks waiting on that event and update them.
 5. Ask one batch of at most about five questions, each with its evidence, options and a recommendation; the

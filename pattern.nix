@@ -88,8 +88,8 @@ let
 
   # Kit 1.2 (graft v2.18.0 or later in the consumer, pot v2.17.0 or later in its root): each tool a command that pot
   # runs under its own policy, through the wrapper graft builds of the same name. None requests anything (no grant).
-  # The checks read the workspace; the others write it.
-  readOnly = [ "check-kb" "check-tasks" "check-templates" "check-obsidian" ];
+  # The checks and the queue read the workspace; the others write it.
+  readOnly = [ "check-kb" "check-tasks" "check-templates" "check-obsidian" "nb-queue" ];
   kit = {
     version = "1.2";
     commands = lib.mapAttrs (name: drv: {
