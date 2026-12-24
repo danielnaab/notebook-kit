@@ -272,7 +272,7 @@ class SeedTest(unittest.TestCase):
 JUST = shutil.which("just")
 KIT_RECIPES = {
     "check": ["check", "patterns-check", "check-kb", "check-tasks", "check-templates", "check-obsidian"],
-    "notes": ["index", "move", "names", "fix-links"],
+    "notes": ["index", "move", "names", "fix-links", "queue"],
     "deps": ["outdated", "changelog", "upgrade", "migrate", "sync"],
     "migrations": ["convert", "upgrade-obsidian"],
 }
@@ -292,7 +292,7 @@ class JustMenuTest(unittest.TestCase):
         self.stubs.mkdir()
         self.log = self.root / ".calls"
         for name in ("check-kb", "check-tasks", "check-templates", "check-obsidian", "nb-index", "nb-move", "nb-names",
-                     "nb-fix-links", "nb-convert", "upgrade-obsidian", "tuteur"):
+                     "nb-fix-links", "nb-convert", "nb-queue", "upgrade-obsidian", "tuteur"):
             stub = self.stubs / name
             stub.write_text(f'#!/bin/sh\n{{ printf {name}; for a; do printf "\\037%s" "$a"; done; echo; }} >> "{self.log}"\n')
             stub.chmod(0o755)
@@ -368,10 +368,12 @@ class JustMenuTest(unittest.TestCase):
         self.just("fix-links", "--dry-run", "notebook/records/a b.md")
         self.just("check-kb", "--findings")
         self.just("check-tasks", "--findings")
+        self.just("queue", "notebook/tasks/2026-01/a b.md", "--date", "2026-01-02")
         self.assertEqual([["nb-move", "notebook/a b.md", "notebook/c.md", "--dry-run"], ["nb-index", "--check"],
                           ["nb-names", "notebook/wiki/a b.md", "--fix"], ["tuteur", "changelog", "notebook-kit"],
                           ["nb-fix-links", "--dry-run", "notebook/records/a b.md"], ["check-kb", "--findings"],
-                          ["check-tasks", "--findings"]], self.calls())
+                          ["check-tasks", "--findings"],
+                          ["nb-queue", "notebook/tasks/2026-01/a b.md", "--date", "2026-01-02"]], self.calls())
 
     def test_sync_runs_tuteur_bare_and_upgrade_applies_obsidian_and_lists_next_steps(self):
         self.just("sync")
@@ -403,7 +405,7 @@ class JustMenuTest(unittest.TestCase):
         bin_ = self.root / ".bin"
         bin_.mkdir()
         for name, script in (("check-kb", "check-kb"), ("check-tasks", "check-tasks"), ("nb-index", "index"),
-                             ("check-obsidian", "check-obsidian")):
+                             ("check-obsidian", "check-obsidian"), ("nb-queue", "task-queue")):
             (bin_ / name).write_text(f'#!/bin/sh\nexec "{sys.executable}" "{tools}/{script}.py" "$@"\n')
             (bin_ / name).chmod(0o755)
         # tuteur check needs the workspace's flake; its own tests cover it
@@ -411,6 +413,11 @@ class JustMenuTest(unittest.TestCase):
         proc = self.just("check", env=env)
         self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
         self.assertIn("all checks passed", proc.stdout)
+        # the seed's empty tasks.facts.json is current, and its queue is empty
+        proc = self.just("queue", "--date", "2026-01-02", env=env)
+        self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+        self.assertEqual("Arrived on 2026-01-02 (surface_on on or before it): 0.\n", proc.stdout)
+        self.assertNotIn("stale", proc.stderr)
 
 
 if __name__ == "__main__":
