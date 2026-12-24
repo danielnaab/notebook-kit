@@ -34,7 +34,7 @@ Markdown in Obsidian.
   wiki pages own durable synthesis. Follow the kit's [task workflow](.patterns/notebook-kit/docs/tasks.md).
 - Run `just` to list operations (checks, note moves and indexes, dependency upgrades); flags pass straight
   through. Move notes with `just move OLD NEW`; regenerate folder indexes with `just index`.
-- Skills `notebook-start` and `notebook-wrap` come from the kit (see `.pi/settings.json`).
+- Skills `notebook-start`, `notebook-triage` and `notebook-wrap` come from the kit (see `.pi/settings.json`).
 - Maintain durable synthesis in `notebook/wiki/` with lifecycle frontmatter and provenance (`sources` frontmatter
   or `## Sources`). Name wiki pages by their titles (`wiki/people/Pat Lee.md`); records and tasks keep
   dated slugs ([naming](.patterns/notebook-kit/docs/layout.md#naming)).

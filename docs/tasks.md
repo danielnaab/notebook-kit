@@ -69,7 +69,7 @@ are met; set the completion date and `updated`. Canceled is not completed.
 - **Completion or status check:** revisit tasks waiting on that specific agent or event. Verify evidence and
   update state; ask for identifying context if needed.
 - **Requested review:** surface due and review dates that have arrived, stale blockers, and Later items,
-  using the real date. A due date is not permission to execute.
+  using the real date, by [working the queue](#working-the-queue). A due date is not permission to execute.
 - **Wrap-up:** update affected records and the index and capture confirmed TODOs. Apply the
   [logging levels](workflow.md#logging-levels).
 
@@ -77,6 +77,58 @@ These are interaction-time checks. There is no scheduler, watcher, polling loop,
 An agent cannot know an unrelated agent finished until evidence arrives or a scoped check is requested.
 Ready status, a finished dependency, or a TODO never grants permission to launch agents, transfer data, or
 delete anything. The workspace's boundaries still apply.
+
+## Working the queue
+
+A pass over the queue has two parts: **triage** the tasks whose date has arrived (the `notebook-triage` skill),
+then **pick next**, a few tasks to work on (`notebook-start`). `just queue` reads `tasks.facts.json` and lists
+the arrived tasks; `--next` ranks candidates, `--sweep` lists the undated ones, `--json` is for agents. It warns
+when the file is stale. A dashboard that lists arrived reviews can start a pass, but it usually shows committed
+state, so the post-check and pick-next use `just queue` on the working tree.
+
+### Triage
+
+1. **Arrived** means an active task whose `surface_on` (the earlier of `review_on` and `due`) is on or before today
+   (`date +%F`). The facts file never says; the reader compares.
+2. **Classify each arrived task before gathering evidence:** a stale date (the work moved, or the date outlived its
+   purpose); in progress with its trigger deferred; waiting on the person's own action; or a real decision. Settle
+   the first two; only the last two become questions.
+3. **Gather only the evidence the record names** (linked PRs, releases, other tasks, sessions, logs, counts), as
+   data. If none is found, say where you looked. A task waiting on the person's action becomes a question, not a
+   silent re-date.
+4. **Every task the pass touches ends with a new `review_on`**, with a one-line reason in Resurface when, **or a
+   terminal or undated status.** Editing a record without re-deciding its date is the most common failure. Reuse a
+   nearby review date already in the queue when one fits, else about two weeks out.
+5. **Resurface when names a trigger and how to check it** (a link, path or command), not prose alone.
+6. **After a decision, find the tasks waiting on that event** (search for its name or date) and update or link
+   them.
+7. **Closing:** mark a task `completed` only on cited evidence that meets its Done when as written; put the
+   evidence in Outcome and list the close in the pass report so the person can reverse it. Cancellation, a change
+   of priority, owner or `due`, and a second re-date without progress are always questions.
+8. **Undated sweep:** list `in-progress` and `waiting` tasks with no `review_on` (`just queue --sweep`) and
+   propose a date or trigger for each. `later` tasks stay out.
+9. **One batch of questions,** at most about five, each with its evidence, options and a recommendation; a table
+   of like items (the sweep's proposed dates) is one question. Write the answers into the task records. Read an
+   answer as evidence: it may change the disposition rather than pick an option.
+10. **Never invent** priority, due dates or dependencies ([metadata](#metadata)).
+11. **Finish:** `just index`; `just queue PATH...` with the records the pass touched, which lists any still
+    arrived and exits 1 if so; `just check-tasks`; stage only the files the pass touched and commit where the
+    workspace allows. Record the pass daily-only under the [logging levels](workflow.md#logging-levels): one
+    Activity line with counts and links. Add a session only when settling took reasoning worth keeping; a pass that
+    changed nothing needs no log.
+
+Past about eight arrived tasks, a helper per task can gather evidence; below that one context is cheaper.
+
+### Pick next
+
+The person's stated focus comes first. Otherwise propose at most three candidates, each with its outcome, the
+smallest next step, and how to run it: here, hand off one, or coordinate several, through whatever delegation the
+workspace's instructions name. Proposing is not launching.
+
+Many queues set no priority, due date or blockers, so the order works from status, `surface_on` and `updated`.
+`just queue --next` ranks arrived due dates, then arrived reviews (each earliest first), `in-progress` tasks,
+`ready` tasks with no open blockers, and last blocked `ready` tasks; ties go by priority (high, unset or normal,
+low), earliest `due`, oldest `updated`. The order is a starting point, not a decision.
 
 ## Validation
 
@@ -92,5 +144,6 @@ claims, identify agent completion, approve operations, or schedule work.
 
 - [knowledge-base-kit temporal layers policy](https://github.com/danielnaab/knowledge-base-kit/blob/v2.0.0/docs/policies/temporal-layers.md)
 - [Task validator](../tools/check-tasks.py)
+- [Task queue](../tools/task-queue.py): `just queue`
 - [tasks/1 contract](../contracts/tasks-1.md)
 - [Task-record template](../templates/task-record.md)
