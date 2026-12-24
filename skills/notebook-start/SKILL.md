@@ -18,7 +18,9 @@ Read `AGENTS.md`, `knowledge-base.yaml`, the root `README.md` dashboard, and the
 3. Surface relevant Ready actions and waiting items whose trigger may have changed. On a requested review,
    use `date +%F` for due and review dates and stale blockers; do not invent deadlines or repeat the whole
    queue every turn. With no stated focus, suggest a few actions grounded in task records and the dashboard,
-   separating stale notes from evidence. If nothing useful stands out, ask what to work on.
+   separating stale notes from evidence. If nothing useful stands out, ask what to work on. Arrived reviews
+   are triaged with `notebook-triage`. To pick next, start from `just queue --next` and propose at most three
+   under the [pick-next rules](../../docs/tasks.md#pick-next); the stated focus always comes first.
 4. For a specific task, state the desired outcome, the smallest useful next step, and whether to work locally,
    hand off one task, or coordinate independent tasks. Apply the [logging levels](../../docs/workflow.md#logging-levels):
    only work whose reasoning or artifacts matter needs a session index.

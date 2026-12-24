@@ -90,6 +90,12 @@ names *args:
 fix-links *args:
     {{replace(kit_run, "{}", "nb-fix-links")}} "$@"
 
+# List active tasks whose review or due date has arrived (task paths: exit 1 if any still has; --next, --sweep, --date, --json)
+[group('notes')]
+[positional-arguments]
+queue *args:
+    {{replace(kit_run, "{}", "nb-queue")}} "$@"
+
 # Show the pinned and newest tag of each pattern
 [group('deps')]
 [positional-arguments]

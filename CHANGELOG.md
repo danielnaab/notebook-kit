@@ -1,5 +1,44 @@
 # Changelog
 
+## v3.4.0 - 2026-12-24
+
+### Added
+
+- **Working the queue**, a new section of [docs/tasks.md](docs/tasks.md#working-the-queue): a repeatable pass over
+  the task queue. **Triage** settles the active tasks whose review or due date has arrived on the evidence their
+  records name, re-dates every task it touches, sweeps in-progress and waiting tasks with no `review_on`, and asks
+  the rest as one batch of questions with recommendations. **Pick next** proposes at most three tasks to work on.
+  The "Requested review" bullet links to it.
+- **A third skill, `notebook-triage`** ([skills/notebook-triage/SKILL.md](skills/notebook-triage/SKILL.md)), for
+  reviewing due tasks or working the queue. Pick-next stays in `notebook-start`, which now points at
+  `just queue --next` and the pick-next rules. A workspace that loads the kit's `skills/` folder (the seed's
+  `.pi/settings.json`) gets the new skill with the upgrade.
+- **`just queue`** (the tool `nb-queue`, `tools/task-queue.py`; a read-only kit command): lists the arrived tasks from
+  `tasks.facts.json` (`surface_on` on or before today). `--next` ranks candidates (arrived due dates, arrived
+  reviews, in-progress, unblocked ready, blocked ready), `--sweep` lists in-progress and waiting tasks with no
+  `review_on`, `--date YYYY-MM-DD` fixes today, `--json` is for agents. With task paths it lists only those and
+  exits 1 if any is still arrived: a triage pass's post-check. It warns when the facts file is stale (the
+  post-check refuses one, exit 2), fails (exit 2) when it is missing or unreadable, and skips with `tasks: false`. The tasks/1 contract is unchanged:
+  arrival stays the reader's comparison.
+- The seed's `AGENTS.md` names the three skills.
+
+### Upgrading
+
+1. Take the release with `just upgrade` (or the weekly upgrade).
+2. Check that `just --list` shows `queue` in the `notes` group, and that `just queue` prints `Arrived on
+   <today> ...` (or `skipped` with `tasks: false`). A stale warning means `just index` was not run since the last
+   task edit: run it and commit the index and `tasks.facts.json`.
+3. A workspace whose justfile overrides `kit_run` with a fixed tools path (`.local/tools/bin/{}`) needs the
+   tools rebuilt so `nb-queue` is there; one that defines its own `queue` recipe keeps it (it replaces the kit's)
+   and should rename it if it means something else.
+4. Optional, in the workspace-owned `AGENTS.md`: search for ``Skills `notebook-start` and `notebook-wrap` `` and
+   replace it with ``Skills `notebook-start`, `notebook-triage` and `notebook-wrap` ``. A workspace that lists
+   skills elsewhere (an agent settings file naming each skill, not the folder) adds
+   `.patterns/notebook-kit/skills/notebook-triage`.
+5. Optional: a workspace dashboard that lists arrived reviews can link to the triage skill as the place to start a
+   pass; nothing in the kit requires one.
+6. Done when `just check` passes and `just queue --next` prints candidates (or `no candidates`).
+
 ## v3.3.0 - 2026-12-23
 
 ### Added

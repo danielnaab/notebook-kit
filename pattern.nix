@@ -3,7 +3,7 @@
 #
 # tools (packages.<system>.tools, on PATH in the dev shell), each also an app (`nix run .#check-kb`):
 #   check-kb, check-tasks, check-templates, check-obsidian, upgrade-obsidian, nb-index, nb-move, nb-names, nb-fix-links,
-#   nb-convert, plus just and markdownlint-cli2. tools/kit.just runs them as `just check-kb`, `just index`, `just move`, ...
+#   nb-convert, nb-queue, plus just and markdownlint-cli2. tools/kit.just runs them as `just check-kb`, `just index`, `just move`, ...
 # packages.obsidian-plugins: the pinned community-plugin releases upgrade-obsidian installs.
 # checks.<system>.notebook-kit-tasks: check-tasks on the workspace, when its flake's source has a notebook-kit.yaml
 #   at the top (a flake in a subdirectory keeps its notes out of the store, so it gets none: `just check` runs
@@ -43,6 +43,8 @@ let
     nb-fix-links = [ "fix-links.py"
       "Rewrite Obsidian wikilinks in the notes given as relative Markdown links (--dry-run)" false ];
     nb-convert = [ "convert.py" "Convert a v0.1 workspace to the v0.2 vault layout" true ];
+    nb-queue = [ "task-queue.py"
+      "List active tasks whose review or due date has arrived (task paths: exit 1 if any still has; --next, --sweep, --date, --json)" true ];
   };
 
   scripts = lib.mapAttrs (name: spec:
@@ -86,8 +88,8 @@ let
 
   # Kit 1.2 (graft v2.18.0 or later in the consumer, pot v2.17.0 or later in its root): each tool a command that pot
   # runs under its own policy, through the wrapper graft builds of the same name. None requests anything (no grant).
-  # The checks read the workspace; the others write it.
-  readOnly = [ "check-kb" "check-tasks" "check-templates" "check-obsidian" ];
+  # The checks and the queue read the workspace; the others write it.
+  readOnly = [ "check-kb" "check-tasks" "check-templates" "check-obsidian" "nb-queue" ];
   kit = {
     version = "1.2";
     commands = lib.mapAttrs (name: drv: {
@@ -110,6 +112,7 @@ let
       upgrade-obsidian = { run = "upgrade-obsidian"; description = "Merge the kit's Obsidian settings into the vault, keeping local changes (quit Obsidian first)"; };
       fix-links = { run = "nb-fix-links"; description = "Rewrite Obsidian wikilinks in the notes given as relative Markdown links ([[@Name]] links a person; --dry-run)"; };
       convert = { run = "nb-convert"; description = "Convert a v0.1 workspace to the v0.2 vault layout (--dry-run)"; };
+      queue = { run = "nb-queue"; description = "List active tasks whose review or due date has arrived (task paths: exit 1 if any still has; --next, --sweep, --date, --json)"; };
     };
   };
 in

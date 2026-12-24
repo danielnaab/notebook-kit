@@ -15,8 +15,8 @@ place, and copies a small `seed/` once.
 | [USING.md](USING.md) | The guide for a workspace's agents: what the kit ships and which doc to read when. |
 | [docs/](docs/README.md) | The conventions: layout, workflow, tasks, conformance, Obsidian, adoption; pinned Obsidian plugins. |
 | [templates/](templates/) | Canonical daily, session, wiki, and task-record note templates. |
-| [skills/](skills/) | Generic agent skills `notebook-start` and `notebook-wrap`. |
-| [tools/](tools/) | `check-tasks`, `check-kb`, `check-templates`, `check-obsidian`, `upgrade-obsidian`, `index`, `move`, `names`, `fix-links`, `convert` (the tools `nb-index`, `nb-move`, `nb-names`, `nb-fix-links`, `nb-convert`), a pre-commit hook, and the `just` menu `kit.just`. |
+| [skills/](skills/) | Generic agent skills `notebook-start`, `notebook-triage` (working the task queue), and `notebook-wrap`. |
+| [tools/](tools/) | `check-tasks`, `check-kb`, `check-templates`, `check-obsidian`, `upgrade-obsidian`, `index`, `move`, `names`, `fix-links`, `queue`, `convert` (the tools `nb-index`, `nb-move`, `nb-names`, `nb-fix-links`, `nb-queue`, `nb-convert`), a pre-commit hook, and the `just` menu `kit.just`. |
 | [pattern.nix](pattern.nix) | What a workspace that pins the kit gets in its flake ([tuteur](https://github.com/danielnaab/tuteur) v0.2.1 or later): the tools and an app for each, the pinned Obsidian plugins, the task check. Its settings are in `notebook-kit.yaml`. |
 | [seed/](seed/common/) | Files a workspace copies once and then owns. |
 | [LICENSE](LICENSE) | CC0 1.0 Universal. |
