@@ -8,7 +8,7 @@
     nixpkgs.follows = "graft/nixpkgs";
     # pot (since v3.2.1): with it, mkFlake builds packages.<system>.pot-kits, so the kit's own commands are this repo's kit
     # and CI runs them with pot (.github/workflows/pot.yml); pot-action's ci root takes the same pot
-    pot.url = "github:danielnaab/pot/v0.15.1";
+    pot.url = "github:danielnaab/pot/v0.15.2";
   };
 
   outputs = { self, graft, ... }@inputs:

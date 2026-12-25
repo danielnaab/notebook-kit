@@ -13,8 +13,8 @@ This needs [tuteur](https://github.com/danielnaab/tuteur) v0.2.1 or later (the s
 The flake input keeps graft's name, `graft`, which every tuteur 0.x reads. Where agents or the kit's commands run
 under [pot](https://github.com/danielnaab/pot), add `inputs.pot` beside it (tuteur's
 [move from graft](https://github.com/danielnaab/tuteur/blob/v0.1.0/docs/guides/move-from-graft.md) guide), at pot
-v0.15.1 or later: the kit declares pot's kit 1.3 (pot 0.15.0 or later), and `check-kb` is a gate whose
-`pot dispatch --recipe check-kb` run leaves a [check/1](https://github.com/danielnaab/pot/blob/v0.15.1/contracts/check-1.md)
+v0.15.2 or later: the kit declares pot's kit 1.3 (pot 0.15.0 or later), and `check-kb` is a gate whose
+`pot dispatch --recipe check-kb` run leaves a [check/1](https://github.com/danielnaab/pot/blob/v0.15.2/contracts/check-1.md)
 note that grove reads (pot 0.15.1 or later, which checks out the kit's nested submodule). A workspace
 on graft, or on tuteur v0.2.0 or earlier, takes tuteur v0.2.1 first: this release's provider file is `pattern.nix`.
 
