@@ -3,7 +3,7 @@
 ## v4.0.0 - 2026-12-25
 
 A breaking version for a workspace whose flake has `inputs.pot`: the kit declares pot's kit 1.3, which pot before
-0.15.0 refuses, so that workspace takes pot 0.15.0 or later first. A workspace without `inputs.pot` gets nothing
+0.15.0 refuses, so that workspace takes pot 0.15.1 first. A workspace without `inputs.pot` gets nothing
 new and loses nothing.
 
 ### Added
@@ -13,9 +13,14 @@ new and loses nothing.
   (`refs/notes/facts/check-1`): the outcome, the host and when. grove 0.15.0 reads the notes: `check.unrun` when the
   tree at `HEAD` has no line for the gate, `check.failed` when its latest line failed, and `facts.unpushed` until the
   notes are pushed. `just check-kb` and the other ways of running it leave no note.
-- With tuteur v0.7.0 and pot 0.15.0 or later, the workspace's `.patterns/exports.facts.json`
-  ([exports/1](https://github.com/danielnaab/pot/blob/v0.15.1/contracts/exports-1.md)) lists the kit's recipes,
-  with `check-kb` as the one that produces `check/1`.
+- In a workspace that uses tuteur's generated `kits.just` (its justfile imports `.patterns/kits.just`), tuteur
+  v0.7.0 with pot 0.15.0 or later writes `.patterns/exports.facts.json`
+  ([exports/1](https://github.com/danielnaab/pot/blob/v0.15.1/contracts/exports-1.md)), which lists the kit's
+  recipes with `check-kb` as the one that produces `check/1`; grove reads it to name the gate in `check.unrun`. A
+  workspace on the kit's own `tools/kit.just` (the seed's justfile) gets no such file.
+- A gate run needs pot 0.15.1 or later: every workspace that pins the kit has a nested submodule
+  (`.patterns/notebook-kit/.patterns/knowledge-base-kit`), which pot 0.15.0's dispatch clone leaves out, so it
+  writes no note (`submodules missing`).
 
 ### Changed
 
@@ -27,21 +32,24 @@ new and loses nothing.
 
 ### Upgrading
 
-1. Find out whether the workspace runs the kit under pot: `grep -rn 'danielnaab/pot' flake.nix nix/*/flake.nix`.
-   With no match, skip to step 4.
-2. Move pot to 0.15.0 or later first: `just upgrade pot@v0.15.1` (a new 0.y is taken only by name), or set the
-   input to `github:danielnaab/pot/v0.15.1` and run `nix flake update pot` in that flake's folder. Commit the flake
-   and its lock. A machine whose pot root is older than 0.15.0 refuses the kit when a command runs: move that
-   root's pot too before relying on the kit's commands there.
-3. Move tuteur to v0.7.0: `just upgrade tuteur@v0.7.0`, then `just sync`, which writes
-   `.patterns/exports.facts.json` (the upgrade runs the older tuteur's step, which does not). With pot 0.15.0,
-   tuteur v0.7.0's check fails until that file is written.
+1. Find out whether the workspace runs the kit under pot: `git grep -n 'danielnaab/pot' -- '*flake.nix'`. With no
+   match, skip to step 4.
+2. Move pot to 0.15.1 or later first (0.15.0 accepts the kit but writes no gate note here): `just upgrade
+   pot@v0.15.1` (a new 0.y is taken only by name), or set the input to `github:danielnaab/pot/v0.15.1` and run
+   `nix flake update pot` at the top, or `nix flake update --flake "path:$PWD/nix/workspace" pot` in the
+   subdirectory layout (never from inside `nix/workspace`, which can copy the notes into the store). Commit the
+   flake and its lock. A machine whose pot root is older than 0.15.0 refuses the kit when a command runs: move
+   that root's pot to 0.15.1 too.
+3. Move tuteur to v0.7.0: `just upgrade tuteur@v0.7.0`. In a workspace that uses `kits.just`
+   (`grep -n 'kits.just' justfile`), then run `just sync`, which writes `.patterns/exports.facts.json` (the upgrade
+   runs the older tuteur's step, which does not); with pot 0.15.0 or later, tuteur v0.7.0's check fails until that
+   file is written.
 4. Take this version by name: `just upgrade notebook-kit@v4.0.0`, then `just sync`, and commit `.patterns/` (the
-   submodule, its README and `exports.facts.json`).
-5. Optional, with grove 0.15.0: run `pot dispatch --recipe check-kb --params {}` once, and push the notes when
-   grove lists `facts.unpushed`.
-6. Done when `just check` passes and, under pot, `.patterns/exports.facts.json` shows `"produces": "check/1"` for
-   `check-kb`.
+   submodule and its README, and `exports.facts.json` where it was written).
+5. Optional, with grove 0.15.0 and pot 0.15.1: run `pot dispatch --recipe check-kb --params {}` once, and push the
+   notes when grove lists `facts.unpushed`.
+6. Done when `just check` passes and, in a workspace that uses `kits.just` under pot,
+   `.patterns/exports.facts.json` shows `"produces": "check/1"` for `check-kb`.
 
 ## v3.4.0 - 2026-12-24
 
