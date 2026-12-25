@@ -34,7 +34,7 @@ jobs:
           install_url: https://releases.nixos.org/nix/nix-2.35.6/install
       # the ci root's export and closure image for this commit's pot-kits, outside the checkout
       - id: export
-        uses: danielnaab/pot-action/export@9c37f0ab41e09149a87e5142ec0ebbee25d9d9f4 # agent/ci-root
+        uses: danielnaab/pot-action/export@2c66fb812963116d3e9b4b2af7a652a1c2f01d3c # main, pot 0.15.2
       - name: Export's size
         env:
           OUT: ${{ steps.export.outputs.out }}
@@ -72,10 +72,10 @@ jobs:
         with:
           name: pot-export
           path: ${{ runner.temp }}/pot-export
-      - uses: danielnaab/pot-action@9c37f0ab41e09149a87e5142ec0ebbee25d9d9f4 # agent/ci-root
+      - uses: danielnaab/pot-action@2c66fb812963116d3e9b4b2af7a652a1c2f01d3c # main, pot 0.15.2
         with:
           export: ${{ runner.temp }}/pot-export
-          pot-version: 0.9.0
-          pot-sha256: c01e03043ac8e4ea2dfdeb5b803653ccb79026cda2ea170b6e23e6091f63fce0
+          pot-version: 0.15.2
+          pot-sha256: 96f9048975d5965acacf22c42ef59593c27f625b080a52a49565ef8baf9ed7c8
           command: |
             check-kb
