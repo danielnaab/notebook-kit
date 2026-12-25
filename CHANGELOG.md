@@ -1,5 +1,48 @@
 # Changelog
 
+## v4.0.0 - 2026-12-25
+
+A breaking version for a workspace whose flake has `inputs.pot`: the kit declares pot's kit 1.3, which pot before
+0.15.0 refuses, so that workspace takes pot 0.15.0 or later first. A workspace without `inputs.pot` gets nothing
+new and loses nothing.
+
+### Added
+
+- **`check-kb` is a gate** (`produces = "check/1"` on its recipe, kit 1.3). A `pot dispatch --recipe check-kb` run
+  leaves a [check/1](https://github.com/danielnaab/pot/blob/v0.15.1/contracts/check-1.md) note on the checked tree
+  (`refs/notes/facts/check-1`): the outcome, the host and when. grove 0.15.0 reads the notes: `check.unrun` when the
+  tree at `HEAD` has no line for the gate, `check.failed` when its latest line failed, and `facts.unpushed` until the
+  notes are pushed. `just check-kb` and the other ways of running it leave no note.
+- With tuteur v0.7.0 and pot 0.15.0 or later, the workspace's `.patterns/exports.facts.json`
+  ([exports/1](https://github.com/danielnaab/pot/blob/v0.15.1/contracts/exports-1.md)) lists the kit's recipes,
+  with `check-kb` as the one that produces `check/1`.
+
+### Changed
+
+- **Kit 1.3** (was 1.2): the commands, their access and the recipes are unchanged; only `check-kb`'s recipe gains
+  `produces`.
+- The kit's own flake pins pot v0.15.1 (was v0.9.0), and its pot workflow runs pot 0.15.1 through pot-action.
+- The seed's `flake.nix`, the kit's own flake and the adoption guide pin tuteur v0.7.0 (was v0.6.1), and the guide
+  adds the kit at v4.0.0.
+
+### Upgrading
+
+1. Find out whether the workspace runs the kit under pot: `grep -rn 'danielnaab/pot' flake.nix nix/*/flake.nix`.
+   With no match, skip to step 4.
+2. Move pot to 0.15.0 or later first: `just upgrade pot@v0.15.1` (a new 0.y is taken only by name), or set the
+   input to `github:danielnaab/pot/v0.15.1` and run `nix flake update pot` in that flake's folder. Commit the flake
+   and its lock. A machine whose pot root is older than 0.15.0 refuses the kit when a command runs: move that
+   root's pot too before relying on the kit's commands there.
+3. Move tuteur to v0.7.0: `just upgrade tuteur@v0.7.0`, then `just sync`, which writes
+   `.patterns/exports.facts.json` (the upgrade runs the older tuteur's step, which does not). With pot 0.15.0,
+   tuteur v0.7.0's check fails until that file is written.
+4. Take this version by name: `just upgrade notebook-kit@v4.0.0`, then `just sync`, and commit `.patterns/` (the
+   submodule, its README and `exports.facts.json`).
+5. Optional, with grove 0.15.0: run `pot dispatch --recipe check-kb --params {}` once, and push the notes when
+   grove lists `facts.unpushed`.
+6. Done when `just check` passes and, under pot, `.patterns/exports.facts.json` shows `"produces": "check/1"` for
+   `check-kb`.
+
 ## v3.4.0 - 2026-12-24
 
 ### Added
