@@ -8,7 +8,7 @@
     nixpkgs.follows = "graft/nixpkgs";
     # pot (since v3.2.1): with it, mkFlake builds packages.<system>.pot-kits, so the kit's own commands are this repo's kit
     # and CI runs them with pot (.github/workflows/pot.yml); pot-action's ci root takes the same pot
-    pot.url = "github:danielnaab/pot/v0.9.0";
+    pot.url = "github:danielnaab/pot/v0.15.1";
   };
 
   outputs = { self, graft, ... }@inputs:
@@ -49,9 +49,12 @@
               assert lib.assertMsg (lib.attrNames own.apps == lib.subtractLists [ "just" "markdownlint-cli2" "nb-pre-commit" ] names)
                 "pattern.nix: apps are ${toString (lib.attrNames own.apps)}";
               assert lib.assertMsg (own.checks == { }) "pattern.nix: no notebook-kit.yaml, no task check";
-              # kit 1.2 (pot, graft v2.18.0): a command per tool of the kit's own, and the pre-commit hook command;
+              # kit 1.3 (pot 0.15.0): a command per tool of the kit's own, and the pre-commit hook command;
               # none requests anything, so a workspace grants nothing for them
-              assert lib.assertMsg (own.kit.version == "1.2") "pattern.nix: kit 1.2";
+              assert lib.assertMsg (own.kit.version == "1.3") "pattern.nix: kit 1.3";
+              # check-kb is the kit's one gate: its dispatched run leaves a check/1 note
+              assert lib.assertMsg (lib.attrNames (lib.filterAttrs (_: r: r ? produces) own.kit.recipes) == [ "check-kb" ]
+                && own.kit.recipes.check-kb.produces == "check/1") "pattern.nix: check-kb produces check/1, and only it";
               assert lib.assertMsg (lib.attrNames own.kit.commands == lib.subtractLists [ "just" "markdownlint-cli2" ] names)
                 "pattern.nix: commands are ${toString (lib.attrNames own.kit.commands)}";
               assert lib.assertMsg (lib.all (c: !(c ? requests)) (lib.attrValues own.kit.commands)) "pattern.nix: a command requests nothing";

@@ -86,12 +86,13 @@ let
     meta.description = "The pre-commit check: markdownlint on staged Markdown, then check-kb";
   };
 
-  # Kit 1.2 (graft v2.18.0 or later in the consumer, pot v2.17.0 or later in its root): each tool a command that pot
-  # runs under its own policy, through the wrapper graft builds of the same name. None requests anything (no grant).
-  # The checks and the queue read the workspace; the others write it.
+  # Kit 1.3 (pot 0.15.0 or later, in the consumer's inputs.pot and in its root): each tool a command that pot runs
+  # under its own policy, through the wrapper tuteur builds of the same name. None requests anything (no grant).
+  # The checks and the queue read the workspace; the others write it. check-kb is a gate (produces check/1): its
+  # `pot dispatch --recipe check-kb` run leaves a check/1 note on the checked tree, which grove reads.
   readOnly = [ "check-kb" "check-tasks" "check-templates" "check-obsidian" "nb-queue" ];
   kit = {
-    version = "1.2";
+    version = "1.3";
     commands = lib.mapAttrs (name: drv: {
       program = lib.getExe drv;
       access = if lib.elem name readOnly then "read" else "write";
@@ -102,7 +103,8 @@ let
     };
     # just recipes graft generates into the consumer's kits.just (graft v2.18.0); tools/kit.just stays for older graft
     recipes = {
-      check-kb = { run = "check-kb"; description = "Check links, lifecycle status, and Sources with knowledge-base-kit's checker"; };
+      check-kb = { run = "check-kb"; description = "Check links, lifecycle status, and Sources with knowledge-base-kit's checker";
+        produces = "check/1"; };
       check-tasks = { run = "check-tasks"; description = "Validate current task records and their index"; };
       check-templates = { run = "check-templates"; description = "Report how note templates differ from the kit's canonical copies (--strict: fail on drift)"; };
       check-obsidian = { run = "check-obsidian"; description = "Report how the vault's shared Obsidian settings differ from the kit's (--strict: fail on drift)"; };
@@ -121,7 +123,7 @@ in
 
   tools = scripts // { inherit (pkgs) just markdownlint-cli2; nb-pre-commit = preCommit; };
 
-  # pot's kit (graft v2.15.0 or later reads it; kit 1.2 needs graft v2.17.0 or later in the consumer)
+  # pot's kit (tuteur reads it; kit 1.3 needs pot 0.15.0 or later in the consumer's inputs.pot)
   inherit kit;
 
   apps = lib.mapAttrs (_: drv: {
