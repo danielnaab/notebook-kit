@@ -28,6 +28,8 @@
   comments. Headings and frontmatter fields are unchanged. `templates/daily.md` is unchanged.
 - `notebook-wrap` links the guides instead of restating them. [Layout](docs/layout.md#notes) links the Session
   record guide for `harness_sessions`.
+- **The kit's pot input and its pot workflow take pot 0.17.0** (from 0.15.2; pot-action's ci root with it). Nothing
+  changes for a workspace: the kit still needs pot 0.15.2 or later.
 
 ### Upgrading
 
