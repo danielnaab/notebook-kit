@@ -18,22 +18,23 @@ templates in `notebook/templates/`.
 2. Follow the [persistence checkpoints](../../docs/workflow.md#persistence-and-checkpoints): save critical
    decisions, authorization boundaries, changed blockers or next actions, and handoffs promptly in their
    canonical record; batch routine summaries at milestones, decisions, topic changes, or known pauses.
-3. Sessions: write or resume one under the [Session record guide](../../docs/guides/session-record.md) at
-   `notebook/records/sessions/YYYY-MM/YYYY-MM-DD-<slug>.md`, starting with a minimal goal and source index; for
-   delegated work include the fields the guide lists. Append the current harness session to `harness_sessions`
-   if it is not listed. Every note gets a `type`; agent-written notes record `generated`
+3. Sessions: write or resume one at `notebook/records/sessions/YYYY-MM/YYYY-MM-DD-<slug>.md`, following the
+   [Session record guide](../../docs/guides/session-record.md). Start with a minimal goal and source index.
+   For delegated work, record the fields the guide lists. Add the current harness session to
+   `harness_sessions` if it is missing. Every note gets a `type`, and agent-written notes record `generated`
    ([layout](../../docs/layout.md#notes)). Daily-only outcomes create no session.
 4. Distinguish proposed, changed, committed, pushed, merged, deployed, and activated work. State exact
    verification and unrun checks.
-5. Update durable `notebook/wiki/` pages when understanding changes, under the
-   [Topic guide](../../docs/guides/topic.md): `status` and sources, and a new page named by its title
-   (`wiki/people/Pat Lee.md`) with no `title` or `#` heading repeating it. Links stay inside `notebook/`; move
-   notes with `just move`.
-6. Read the [Daily note guide](../../docs/guides/daily-note.md) before writing the day's note. Notes hold only
-   the owner's words (transcribe only when asked, never add); preserve human wording and edits in every section;
-   sanitize lookup topics; never invent times or counts; keep existing entries.
+5. When understanding changes, update `notebook/wiki/` pages under the [Topic guide](../../docs/guides/topic.md).
+   Each page has `status` and sources. Name a new page by its title (`wiki/people/Pat Lee.md`), with no `title`
+   or `#` heading repeating it. Links stay inside `notebook/`. Move notes with `just move`.
+6. Read the [Daily note guide](../../docs/guides/daily-note.md) before you write the day's note. In it:
+   - Notes holds only the owner's words. Transcribe only when asked, and never add to them.
+   - Keep human wording and edits in every section, and keep existing entries.
+   - Sanitize lookup topics. Never invent times or counts.
+
    At a relevant checkpoint, [review the Notes entries](../../docs/workflow.md#reviewing-human-notes) related to
-   the focus and suggest canonical updates without treating tentative thoughts as tasks or authorization.
+   the focus. Suggest canonical updates, but do not treat tentative thoughts as tasks or authorization.
 7. Update affected task records under [tasks](../../docs/tasks.md), then regenerate indexes with
    `just index`. Capture confirmed TODOs,
    not a task per answered question; verify evidence before closing; keep paths stable. Validate with

@@ -51,8 +51,8 @@ This is an interaction-time workflow. It is not a background writer, a timer, or
 
 ## Lookup signals
 
-A user-initiated information request can merit a compact daily record even when the answer is not new: its
-intent, outcome, and source under `## Lookups` ([how to write one](guides/daily-note.md)).
+A user-initiated information request can merit a short daily entry under `## Lookups`, even when the answer is
+not new. The [Daily note guide](guides/daily-note.md) says how to write one.
 
 - File listings, command-help checks, `git status`, and other agent mechanics are not lookups.
 - At a requested workflow review, look for recurring questions, navigation friction, and unsuccessful searches.
@@ -71,7 +71,7 @@ intent, outcome, and source under `## Lookups` ([how to write one](guides/daily-
 
 ## Daily notes
 
-What each section holds and what a good entry is: the [Daily note guide](guides/daily-note.md).
+The [Daily note guide](guides/daily-note.md) says what each section holds and what makes a good entry.
 
 ### Reviewing human notes
 
@@ -87,7 +87,7 @@ possible follow-ups, or recurring questions that suggest a task or durable-note 
 
 ## Sessions and closure
 
-What a good session record is and when it freezes: the [Session record guide](guides/session-record.md).
+The [Session record guide](guides/session-record.md) says what makes a good session record and when it freezes.
 
 - At a checkpoint update only the applicable records: affected tasks, wiki pages, a concise daily entry, and the
   session record if one exists, then regenerate indexes with `just index`. Verify evidence before closing a
@@ -96,14 +96,14 @@ What a good session record is and when it freezes: the [Session record guide](gu
 
 ## Durable notes
 
-What a good wiki page is and when to revisit it: the [Topic guide](guides/topic.md).
+The [Topic guide](guides/topic.md) says what makes a good wiki page and when to revisit it.
 
 - Start with focused topic pages and a map, not a fixed taxonomy. Add folders when repeated navigation pain warrants them.
 - Use lifecycle `status: draft | working | stable | deprecated`. Stable means reviewed and aligned with sources.
   Keep freshness limits visible; set `stale_after` on notes about time-bound things.
 - Update or mark outdated synthesis when evidence changes.
-- Records and raw sources are written once. After a record's own date, change it only to add a dated correction;
-  never edit a raw source. Promote what they teach into wiki pages that cite them.
+- Records and raw sources are written once. After a record's own date, change it only to add a dated follow-up
+  or correction. Never edit a raw source. Promote what they teach into wiki pages that cite them.
 
 ## Safety
 
