@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Guides** for three note types: [Session record](docs/guides/session-record.md),
+  [Daily note](docs/guides/daily-note.md), and [Topic](docs/guides/topic.md) (the wiki page). Each is the standard
+  an agent follows while writing or editing that type and a reviewer checks against. It replaces the rules for its
+  type that were spread over the workflow doc, the templates' comments and `notebook-wrap`. New in substance: a
+  session record should earn its place (the task record and a daily line would lose something without it), its
+  template's headings are a suggestion, and a topic names when to revisit it.
+
+### Changed
+
+- [docs/workflow.md](docs/workflow.md): Daily notes, Lookup signals, Sessions and closure, and Durable notes keep
+  their headings (and anchors) but hold only the rules that apply to every type, and link the guides.
+- `templates/session.md` and `templates/wiki.md`: the per-section comments are one comment pointing to the guide.
+  Headings and frontmatter fields are unchanged. `templates/daily.md` is unchanged.
+- `notebook-wrap` points to the guides instead of restating them; [layout](docs/layout.md#notes) links the
+  Session record guide for `harness_sessions`.
+
+### Upgrading
+
+1. Run `just check-templates`. `session.md` and `wiki.md` now report `changed`.
+2. If the workspace had not adapted a template, copy the kit's version:
+   `cp .patterns/notebook-kit/templates/session.md .patterns/notebook-kit/templates/wiki.md notebook/templates/`.
+   If it had, replace the template's HTML comments by hand with the kit's single pointer comment.
+3. Search the workspace's own docs for copies of the moved rules:
+   `git grep -n -e 'Reserve Notes' -e 'harness_sessions' -e 'Stable means' -- docs AGENTS.md`. Where a local
+   doc restates a daily, session or wiki rule, link the guide in
+   `.patterns/notebook-kit/docs/guides/` instead, and keep only the local difference.
+4. Links to `workflow.md#daily-notes`, `#lookup-signals`, `#sessions-and-closure`, and `#durable-notes` still
+   resolve; nothing to change for them.
+5. Done when `just check-templates` reports `same` for the templates you did not adapt and `just check` passes.
+
 ## v4.0.0 - 2026-12-25
 
 A breaking version for a workspace whose flake has `inputs.pot`: the kit declares pot's kit 1.3, which pot before

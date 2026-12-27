@@ -51,14 +51,10 @@ This is an interaction-time workflow. It is not a background writer, a timer, or
 
 ## Lookup signals
 
-A user-initiated information request can merit a compact daily record even when the answer is not new.
+A user-initiated information request can merit a compact daily record even when the answer is not new: its
+intent, outcome, and source under `## Lookups` ([how to write one](guides/daily-note.md)).
 
-- Record distinct intent, a short outcome (answered, source found, unresolved), and a source link if there is one.
-- Use `## Lookups` in that day's note, separate from `## Activity`. One sentence or bullet each.
-- Sanitize topic labels. Do not copy questions, transcripts, or sensitive output.
 - File listings, command-help checks, `git status`, and other agent mechanics are not lookups.
-- Group related requests. Note recurrence only when actually observed. Never invent counts.
-- If Activity or a session already captures the request, link to it instead of duplicating.
 - At a requested workflow review, look for recurring questions, navigation friction, and unsuccessful searches.
   Propose improvements only when the signal justifies them. There is no automatic review job or metrics.
 
@@ -75,25 +71,7 @@ A user-initiated information request can merit a compact daily record even when 
 
 ## Daily notes
 
-A daily ledger can mix human narration and agent summaries; note-level `generated` metadata cannot distinguish
-individual entries. Sections identify editorial ownership, not who performed the work or who may edit the file.
-
-| Section | Purpose |
-| --- | --- |
-| `## Notes` | Human-input narrative: observations, meeting notes, questions, and tentative thoughts. |
-| `## Activity` | Agent-maintained summaries of useful work, outcomes, and decisions, including non-agent work. |
-| `## Lookups` | Compact user lookup intent, outcome, and source ([lookup signals](#lookup-signals)). |
-| `## Agent sessions` | Links to reasoning-rich work threads active that day, not a second activity log. |
-
-- Reserve Notes for human input. An agent may transcribe it when explicitly asked, but adds no commentary or inferred content.
-- Preserve human wording in Notes and human edits anywhere in the daily note. The owner may edit any section.
-  These conventions guide agents; they are not access controls. Existing dated-record correction rules still apply to agents.
-- In Activity, name the actor when it matters: distinguish an owner's decision, a worker's report, and an agent's proposal.
-  Human narration outside Notes can use explicit attribution. Editing an entry does not verify the entire note.
-- Keep Activity entries short and link to a source, task, or canonical document. Add times only when observed.
-  Never invent activity, requests, or counts. Skip routine chatter and tool-by-tool logs.
-- Preserve existing entries and avoid repeating outcomes across sections. New notes use the current template;
-  do not retrofit historical notes merely to add a heading or guess past authorship.
+What each section holds and what a good entry is: the [Daily note guide](guides/daily-note.md).
 
 ### Reviewing human notes
 
@@ -109,21 +87,8 @@ possible follow-ups, or recurring questions that suggest a task or durable-note 
 
 ## Sessions and closure
 
-- One record per coherent thread, `records/sessions/YYYY-MM/YYYY-MM-DD-<slug>.md`, with an intent-revealing slug,
-  not per question, chat, or lookup. Artifacts go in a sibling `YYYY-MM-DD-<slug>/` folder. Avoid colliding with
-  an unrelated session; use a more specific slug and never overwrite.
-- A session resumed on another date keeps its original file. Update it and link it from each active day's note.
-  Date significant follow-ups; do not silently rewrite earlier decisions.
-- A session record is the owner's unit of work; a harness session (one agent conversation, with its own
-  transcript) is the tool's. One record may span several. Each harness session that works on a record appends
-  itself to `harness_sessions` ([layout](layout.md#notes)) with the id the harness exposes, such as Claude Code's
-  `$CLAUDE_CODE_SESSION_ID`, so a deeper review can open the original transcript. Read the id from the harness;
-  if it exposes none, omit the entry rather than guess. The record still owns the reasoning: the transcript is
-  evidence, not a substitute, and it is never copied in.
-- Artifacts are snapshots. Promote lasting insight into a wiki page and link the evidence back.
-  Deleting a completed session requires authorization.
-- Log outcomes, decisions and rationale, evidence, blockers and owners, and next actions. For delegated work
-  record the repo, handle, session, ownership, completion condition, and disposition.
+What a good session record is and when it freezes: the [Session record guide](guides/session-record.md).
+
 - At a checkpoint update only the applicable records: affected tasks, wiki pages, a concise daily entry, and the
   session record if one exists, then regenerate indexes with `just index`. Verify evidence before closing a
   task. Agent-written notes record `generated`; a person's review adds `verified` ([layout](layout.md#notes)).
@@ -131,12 +96,11 @@ possible follow-ups, or recurring questions that suggest a task or durable-note 
 
 ## Durable notes
 
+What a good wiki page is and when to revisit it: the [Topic guide](guides/topic.md).
+
 - Start with focused topic pages and a map, not a fixed taxonomy. Add folders when repeated navigation pain warrants them.
-- Use lifecycle `status: draft | working | stable | deprecated`. Stable means reviewed and aligned with sources.
-  Keep freshness limits visible; set `stale_after` on notes about time-bound things.
 - Records and raw sources are written once. After a record's own date, change it only to add a dated correction;
   never edit a raw source. Promote what they teach into wiki pages that cite them.
-- Update or mark outdated synthesis when evidence changes. Do not copy a transient task list into many documents.
 
 ## Safety
 
