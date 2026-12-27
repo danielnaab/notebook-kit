@@ -31,23 +31,23 @@ what happened, what was decided, and where the detail lives. It points; it does 
 ## Shape
 
 The [daily template](../../templates/daily.md) gives the sections, a suggestion, not a checklist. Sections mark
-who keeps the words, not who did the work, and the owner may edit any of them: **Notes** for the owner's
-narrative, observations, and tentative thoughts; **Activity** for agent-kept summaries of useful work, outcomes,
-and decisions, including work done without an agent; **Lookups** for [lookup signals](../workflow.md#lookup-signals);
+who keeps the words, not who did the work: **Notes** for the owner's narrative, observations, meeting notes,
+questions, and tentative thoughts; **Activity** for agent-kept summaries of useful work, outcomes, and
+decisions, including work done without an agent; **Lookups** for [lookup signals](../workflow.md#lookup-signals);
 **Agent sessions** for links to session records active that day, not a second activity log. `generated` cannot
-say which entry is whose; the sections and attribution do.
+say which entry is whose; the sections and attribution do. These conventions guide agents; they are not access
+controls, and the owner may edit any section.
+
+A daily note is a dated record. During the day, add entries [at checkpoints](../workflow.md#persistence-and-checkpoints)
+and keep the ones already there. After its date it takes only [dated corrections](../workflow.md#durable-notes).
+New notes use the current template; do not retrofit old ones to add a heading or guess past authorship.
+Editing one entry does not verify the whole note.
 
 ## Leave out
 
-- Not needed: an empty heading, an entry per exchange, routine chatter, tool-by-tool logs.
-- Never: copied questions, transcripts, or sensitive output, because the note is read widely and kept.
-
-## When to revisit
-
-A daily note is a dated record. During the day, add entries [at checkpoints](../workflow.md#persistence-and-checkpoints)
-and keep the ones already there. Afterwards it [freezes](../workflow.md#durable-notes). New notes use the
-current template; do not retrofit old ones to add a heading or guess past authorship. Editing one entry does
-not verify the whole note.
+- Not needed: an entry per exchange, routine chatter, tool-by-tool logs, a heading you add with nothing under it
+  (the template's own headings stay).
+- Never: copied questions, transcripts, or sensitive output, because the note is kept in Git.
 
 ## Sources
 

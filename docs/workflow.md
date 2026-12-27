@@ -99,6 +99,9 @@ What a good session record is and when it freezes: the [Session record guide](gu
 What a good wiki page is and when to revisit it: the [Topic guide](guides/topic.md).
 
 - Start with focused topic pages and a map, not a fixed taxonomy. Add folders when repeated navigation pain warrants them.
+- Use lifecycle `status: draft | working | stable | deprecated`. Stable means reviewed and aligned with sources.
+  Keep freshness limits visible; set `stale_after` on notes about time-bound things.
+- Update or mark outdated synthesis when evidence changes.
 - Records and raw sources are written once. After a record's own date, change it only to add a dated correction;
   never edit a raw source. Promote what they teach into wiki pages that cite them.
 

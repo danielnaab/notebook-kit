@@ -29,8 +29,9 @@ templates in `notebook/templates/`.
    [Topic guide](../../docs/guides/topic.md): `status` and sources, and a new page named by its title
    (`wiki/people/Pat Lee.md`) with no `title` or `#` heading repeating it. Links stay inside `notebook/`; move
    notes with `just move`.
-6. Write the day's note under the [Daily note guide](../../docs/guides/daily-note.md): Notes hold only the
-   owner's words (transcribe only when asked, never add); never invent times or counts; keep existing entries.
+6. Read the [Daily note guide](../../docs/guides/daily-note.md) before writing the day's note. Notes hold only
+   the owner's words (transcribe only when asked, never add); preserve human wording and edits in every section;
+   sanitize lookup topics; never invent times or counts; keep existing entries.
    At a relevant checkpoint, [review the Notes entries](../../docs/workflow.md#reviewing-human-notes) related to
    the focus and suggest canonical updates without treating tentative thoughts as tasks or authorization.
 7. Update affected task records under [tasks](../../docs/tasks.md), then regenerate indexes with

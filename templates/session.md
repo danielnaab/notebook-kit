@@ -5,8 +5,8 @@ description: ""
 harness_sessions: []
 ---
 
-<!-- What a good session record is: notebook-kit's Session record guide,
-     .patterns/notebook-kit/docs/guides/session-record.md. Headings are a suggestion. -->
+<!-- What a good session record is: docs/guides/session-record.md in the pinned
+     notebook-kit. Headings are a suggestion. -->
 
 # {{title}}
 

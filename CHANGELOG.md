@@ -7,9 +7,16 @@
 - **Guides** for three note types: [Session record](docs/guides/session-record.md),
   [Daily note](docs/guides/daily-note.md), and [Topic](docs/guides/topic.md) (the wiki page). Each is the standard
   an agent follows while writing or editing that type and a reviewer checks against. It replaces the rules for its
-  type that were spread over the workflow doc, the templates' comments and `notebook-wrap`. New in substance: a
-  session record should earn its place (the task record and a daily line would lose something without it), its
-  template's headings are a suggestion, and a topic names when to revisit it.
+  type that were spread over the workflow doc, the templates' comments and `notebook-wrap`.
+- New in substance:
+  - A session record earns its place: the task record and one daily line would lose something without it.
+  - Smaller session records are better: a short record a reader finishes beats a full one they skim.
+  - The session template's headings are a suggestion; other headings may fit a thread better.
+  - Not needed in a session record: a running log of steps, a copy of the task's Done when (link the task).
+  - Not needed in a session record or daily note: a heading the editor added with nothing under it. The daily
+    template's own headings stay.
+  - Not needed in a topic: a heading per possible aspect, or the history of how understanding changed.
+  - A topic names when to revisit it: a cited source changes, `stale_after` passes, or a newer decision is recorded.
 
 ### Changed
 
@@ -23,16 +30,20 @@
 ### Upgrading
 
 1. Run `just check-templates`. `session.md` and `wiki.md` now report `changed`.
-2. If the workspace had not adapted a template, copy the kit's version:
-   `cp .patterns/notebook-kit/templates/session.md .patterns/notebook-kit/templates/wiki.md notebook/templates/`.
-   If it had, replace the template's HTML comments by hand with the kit's single pointer comment.
-3. Search the workspace's own docs for copies of the moved rules:
+2. Find the workspace's patterns folder: `.patterns/` at the top, `nix/workspace/.patterns/` (or another
+   subdirectory) in the subdirectory layout, or `.scions/` before kit v3.1.0. Below, substitute it for
+   `<patterns>`.
+3. If the workspace had not adapted a template, copy the kit's version:
+   `cp <patterns>/notebook-kit/templates/session.md <patterns>/notebook-kit/templates/wiki.md notebook/templates/`.
+   If it had, replace the template's HTML comments by hand with the kit's single pointer comment, which names
+   the guide as `docs/guides/<guide>.md in the pinned notebook-kit` and so holds in any patterns folder.
+4. Search the workspace's own docs for copies of the moved rules:
    `git grep -n -e 'Reserve Notes' -e 'harness_sessions' -e 'Stable means' -- docs AGENTS.md`. Where a local
-   doc restates a daily, session or wiki rule, link the guide in
-   `.patterns/notebook-kit/docs/guides/` instead, and keep only the local difference.
-4. Links to `workflow.md#daily-notes`, `#lookup-signals`, `#sessions-and-closure`, and `#durable-notes` still
+   doc restates a daily, session or wiki rule, link the guide in `<patterns>/notebook-kit/docs/guides/`
+   instead, and keep only the local difference.
+5. Links to `workflow.md#daily-notes`, `#lookup-signals`, `#sessions-and-closure`, and `#durable-notes` still
    resolve; nothing to change for them.
-5. Done when `just check-templates` reports `same` for the templates you did not adapt and `just check` passes.
+6. Done when `just check-templates` reports `same` for the templates you did not adapt and `just check` passes.
 
 ## v4.0.0 - 2026-12-25
 

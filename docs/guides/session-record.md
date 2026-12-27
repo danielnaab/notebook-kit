@@ -19,9 +19,9 @@ record a reader finishes beats a full one they skim.
    *Check:* read the record and list its decisions; each names who decided where that matters.
    *Source:* [authority](../layout.md#authority).
 3. **Someone can pick it up cold**, because threads resume after a pause, often with a different agent.
-   *Check:* from the record alone, say what is done, what is open, and who owns the next step, or which task
-   holds it. Delegated work names the repo, handle, harness session, ownership, completion condition, and
-   disposition.
+   *Check:* from the record alone, say what is done, what is open, what blocks it, and who owns the next step, or
+   which task holds it. Delegated work names the repo, `project:handle`, session, ownership, completion
+   condition, and disposition.
 4. **Claims of done or checked carry their evidence**, because "verified" without a result cannot be trusted later.
    *Check:* each such claim links its evidence or gives the exact check and result; failed and unrun checks are named.
    *Source:* [Plan → Patch → Verify](../workflow.md#plan--patch--verify).
@@ -29,28 +29,27 @@ record a reader finishes beats a full one they skim.
 ## Shape
 
 The [session template](../../templates/session.md) is a suggestion, not a checklist: use other headings when they
-fit the thread better (rounds, findings, answers). The file's path and its sibling artifacts folder are in
-[layout](../layout.md#layers); pick a slug that does not collide with an unrelated session.
+fit the thread better (rounds, findings, answers). Write one record per coherent thread, not per question, chat,
+or lookup, and give it an intent-revealing slug that does not collide with an unrelated session. Its path and
+sibling artifacts folder are in [layout](../layout.md#layers). Sources are real Markdown links.
 
 A record is the owner's unit of work; a harness session (one agent conversation) is the tool's, and one record
 may span several. Each harness session that works on the record adds itself to `harness_sessions`
 ([layout](../layout.md#notes)), such as `{ harness: claude-code, id: $CLAUDE_CODE_SESSION_ID }`. Read the id
 from the harness; if it exposes none, leave it out rather than guess.
 
+A session record is a dated record. Update it at milestones while the thread is open. A thread resumed on
+another date keeps its file and is linked from that day's note; a later date only adds dated follow-ups or
+corrections, and never silently rewrites an earlier decision ([records](../workflow.md#durable-notes)). Current
+state moves to the task, lasting lessons to a [topic](topic.md) that cites the record. Artifacts are snapshots.
+Deleting a completed session record needs authorization.
+
 ## Leave out
 
-- Not needed: a heading with nothing under it, an empty design or plan file, a running log of steps, the task's
-  Goal or Done when restated (link the task).
+- Not needed: a heading you added with nothing under it, an empty design or plan file, a running log of steps,
+  a copy of the task's Done when (link the task).
 - Never: the transcript copied in, because the record owns the reasoning and the transcript is only evidence;
   an overwrite of another session's file.
-
-## When to revisit
-
-A session record is a dated record: update it at milestones while the thread is open. A thread resumed on
-another date keeps its file; date significant follow-ups and link the record from that day's note. Once the
-thread ends, it [freezes](../workflow.md#durable-notes): current state moves to the task, lasting lessons to a
-[topic](topic.md) that cites the record. Artifacts are snapshots. Deleting a completed session record needs
-authorization.
 
 ## Sources
 

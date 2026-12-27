@@ -6,6 +6,6 @@ created: {{date:YYYY-MM-DD}}
 updated: {{date:YYYY-MM-DD}}
 ---
 
-<!-- What a good wiki page is: notebook-kit's Topic guide, .patterns/notebook-kit/docs/guides/topic.md. -->
+<!-- What a good wiki page is: docs/guides/topic.md in the pinned notebook-kit. -->
 
 ## Sources
